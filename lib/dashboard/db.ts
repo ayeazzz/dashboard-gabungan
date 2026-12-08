@@ -15,7 +15,7 @@ export function getPool(name: string, rawUrl: string): Pool {
     connectionString: isSupabase ? rawUrl.replace(/[?&]sslmode=[^&]+/, "") : rawUrl,
     ssl: isSupabase ? { rejectUnauthorized: false } : undefined,
     max: 3,
-    connectionTimeoutMillis: 1500,
+    connectionTimeoutMillis: isSupabase ? 5000 : 1500,
   });
 
   instance.on("error", () => {
