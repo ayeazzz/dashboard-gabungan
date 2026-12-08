@@ -2,16 +2,12 @@
 // Menguji data mock (tanpa database): total donut harus sama dengan KPI.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import ts from "typescript";
 
 const src = readFileSync(new URL("../lib/dashboard/mock-nilai.ts", import.meta.url), "utf8");
 const out = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
-const dir = mkdtempSync(join(tmpdir(), "nilai-"));
-writeFileSync(join(dir, "mock-nilai.mjs"), out.outputText);
-const { getMockNilaiData } = await import(join(dir, "mock-nilai.mjs"));
+const { getMockNilaiData } = await import(`data:text/javascript;base64,${Buffer.from(out.outputText).toString("base64")}`);
 
 const base = { jenjang: "", fakultas: "", prodi: "", kategoriNilai: "", jenisNilai: "" };
 const sum = (rows, key) => rows.reduce((a, r) => a + r[key], 0);
