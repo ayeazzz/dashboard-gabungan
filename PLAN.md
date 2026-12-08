@@ -1,32 +1,15 @@
-# Plan — Dashboard SMUP
+# Status Portal Analitik Akademik
 
-Sumber desain: `design.md` (token brand) + mockup Figma `public/figma/smup` (struktur & palet seri).
-Sumber data: `dashboard smup sql/` (MySQL) → target Supabase (Postgres).
+## Sudah tersedia
 
-## Selesai
+- SMUP, PMB, Herregistrasi, dan Nilai membaca data Supabase melalui kueri server. Filter disimpan di URL dan cakupan fakultas ditentukan dari akun.
+- Login dengan username dan kata sandi, ganti kata sandi sementara, logout, dan tiga role sudah berjalan. Akun dan hak akses tersimpan di `dashboard_access` pada Supabase SMUP/PMB.
+- Super Admin dapat mengelola akun dari dashboard. Admin bisa melihat semua fakultas. Akun Fakultas melihat data fakultas yang ditetapkan ke akunnya.
+- Build, tes akses di browser, login keempat akun awal Supabase, dan kueri dashboard dari aplikasi lokal sudah diverifikasi.
 
-- [x] Ekstrak peta desain mockup (998×1640, 579 elemen absolut) jadi struktur seksi.
-- [x] Pecah jadi komponen responsif — 795 baris, dari 1.747 baris `position:absolute`.
-- [x] Token `design.md` terpasang di `app/globals.css` (primary/ink/border/surface, radius, shadow).
-- [x] Chart sendiri (donut, bar, grouped bar, line) tanpa library tambahan.
-- [x] Filter nyata: opsi dari master SQL, JENJANG & PRODI benar-benar memfilter.
-- [x] Buang hint palsu "201 program studi lainnya"; ganti hitungan baris jujur.
-- [x] Navbar & footer: struktur/token dari unpad.ac.id, isi sengaja dikosongkan (hanya tombol SMUP/PMB). Logo di `public/logo-unpad-duo.svg`.
-- [x] Dashboard PMB (`/pmb`): 6 KPI, tren harian 30 hari + garis rata-rata, donut 3 segmen, 30 bar bertumpuk + tabel 8 kolom; ikut filter JENJANG/PRODI.
-- [x] `tsc` + `eslint` + `next build` bersih.
+## Checkpoint berikutnya
 
-## Berikutnya, urut
+- [ ] Buat [Preview Deployment Vercel](README.md#preview-di-vercel) dengan konfigurasi server untuk database yang sudah dipakai aplikasi.
+- [ ] Uji login, keempat dashboard, dan Kelola Akun di URL Preview.
 
-1. **Supabase** — port skema MySQL→Postgres (`01_schema`), 8 view (`04_views.sql`), seed, dan RPC agregat berparameter. Ingat: `SUM(boolean)` gagal di Postgres (baris 69 & 74 di views).
-2. **Data layer** — ganti `lib/smup-data.ts` dengan query; tambah `lib/supabase/server.ts` + `lib/queries.ts`, generate types.
-3. **Filter jadi nyata** — pindah state ke URL search params, query di server, bukan filter array di klien.
-4. **KPI & chart ikut filter** — sekarang masih angka statis (10 baris contoh tidak bisa menghasilkan 40.049).
-5. **Jalur & Fakultas memfilter** — butuh dimensi dari view; sekarang ditandai `shortcut:` di `lib/smup-data.ts`.
-6. **Interaksi tabel** — sorting, dan paging saat 211 baris nyata masuk.
-7. **Bersih-bersih** — hapus `public/figma/` (175 SVG), `ResponsiveFrame`, `05_user_readonly.sql`.
-
-## Menunggu keputusan
-
-- **Shadow.** `shadow-card` (`0 10px 30px rgba(0,0,0,.1)`, dari design.md) kini dipakai di semua kartu. Kalau terasa berat, ubah satu nilai di `app/globals.css`.
-- **Font.** Sekarang Inter. `design.md` menyebut Lato (brand publik) atau Geist (LiVE).
-- **Palet seri chart** (`series-1..4`) diambil dari mockup, bukan design.md — perlu ditegaskan mana yang jadi acuan.
+[Rincian fase dan pengujian akses](PLAN-LOGIN-AKSES.md) · [Referensi desain](design.md)
