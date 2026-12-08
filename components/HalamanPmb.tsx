@@ -1,8 +1,11 @@
 import { FilterBar } from "@/components/dashboard/FilterBar";
+import { requireDashboardSession } from "@/lib/access/session";
+import { pool } from "@/lib/dashboard/db";
+import { resolveFacultyScope } from "@/lib/dashboard/faculty-scope";
 import { DailyBars, Legend, StackedBarList } from "@/components/dashboard/charts";
 import { DonutPanel } from "@/components/dashboard/DonutPanel";
 import { KET_PMB } from "@/lib/dashboard/keterangan";
-import { KpiCard, PageHeader, Panel, Section } from "@/components/dashboard/ui";
+import { DashboardEmpty, KpiCard, PageHeader, Panel, Section } from "@/components/dashboard/ui";
 import { TableVerifikasiProdi } from "@/components/dashboard/TableVerifikasiProdi";
 import { SERIES, dec, int, parseFilters, pct } from "@/lib/dashboard/format";
 import { getFilterOptions, getPmbData } from "@/lib/dashboard/query";
@@ -21,8 +24,15 @@ export default async function HalamanPmb({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const account = await requireDashboardSession();
+  const scope = await resolveFacultyScope(pool, account.role === "faculty" ? account.faculty_code : null);
   const filters = parseFilters(await searchParams);
-  const [options, data] = await Promise.all([getFilterOptions(), getPmbData(filters)]);
+  const options = await getFilterOptions(scope);
+  if (scope) {
+    filters.fakultas = scope.label;
+    if (!options.prodi.includes(filters.prodi)) filters.prodi = "";
+  }
+  const data = await getPmbData(filters, scope);
 
   const k = data.kpi;
   const totalBerstatus = k.menunggu + k.terverifikasi + k.ditolak;
@@ -44,7 +54,8 @@ export default async function HalamanPmb({
           note={`Snapshot per ${tanggalPanjang(k.tanggalTerakhir)} · bukan live`}
         />
 
-        <FilterBar filters={filters} options={options} />
+        <FilterBar filters={filters} options={options} facultyLocked={scope !== null} />
+        {(!k.tanggalTerakhir) && <DashboardEmpty />}
 
         {/* KPI Cards: Responsif tanpa bertumpuk */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">

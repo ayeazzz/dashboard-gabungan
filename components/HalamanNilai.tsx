@@ -1,9 +1,13 @@
 // Server Component — tidak ada "use client".
 // Semua kalkulasi sudah di SQL; komponen ini hanya merender hasilnya.
 import { GroupedBars, Legend } from "@/components/dashboard/charts";
+import { requireDashboardSession } from "@/lib/access/session";
+import { getNilaiPool } from "@/lib/dashboard/db";
+import { resolveFacultyScope } from "@/lib/dashboard/faculty-scope";
 import { DonutPanel } from "@/components/dashboard/DonutPanel";
 import { KET_JENIS_NILAI, KET_KATEGORI_NILAI, KET_STATUS_NILAI } from "@/lib/dashboard/keterangan";
 import {
+  DashboardEmpty,
   KpiCard,
   PageHeader,
   Panel,
@@ -34,8 +38,15 @@ export default async function HalamanNilai({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const account = await requireDashboardSession();
+  const scope = await resolveFacultyScope(getNilaiPool(), account.role === "faculty" ? account.faculty_code : null);
   const filters = parseFiltersNilai(await searchParams);
-  const [options, data] = await Promise.all([getFilterOptionsNilai(), getNilaiData(filters)]);
+  const options = await getFilterOptionsNilai(scope);
+  if (scope) {
+    filters.fakultas = scope.label;
+    if (!options.prodi.includes(filters.prodi)) filters.prodi = "";
+  }
+  const data = await getNilaiData(filters, scope);
 
   const k = data.kpi;
 
@@ -55,7 +66,8 @@ export default async function HalamanNilai({
           note="Kelengkapan Data Nilai · snapshot database"
         />
 
-        <FilterBarNilai filters={filters} options={options} />
+        <FilterBarNilai filters={filters} options={options} facultyLocked={scope !== null} />
+        {(data.kpi.totalTransaksi === 0) && <DashboardEmpty />}
 
         {/* KPI Cards: Responsif tanpa bertumpuk */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">

@@ -8,7 +8,7 @@ import type { FilterOptions, Filters } from "@/lib/dashboard/types";
 const selectCls =
   "w-full rounded-lg border border-border bg-surface-alt px-2.5 py-2 text-xs sm:text-sm text-ink focus:outline-none focus:ring-1 focus:ring-primary";
 
-export function FilterBar({ filters, options }: { filters: Filters; options: FilterOptions }) {
+export function FilterBar({ filters, options, facultyLocked }: { filters: Filters; options: FilterOptions; facultyLocked: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
 
@@ -46,7 +46,7 @@ export function FilterBar({ filters, options }: { filters: Filters; options: Fil
           next.jalur = "";
         }
         const validFaks = options.fakultasByJenjang?.[value];
-        if (validFaks && next.fakultas && !validFaks.includes(next.fakultas)) {
+        if (!facultyLocked && validFaks && next.fakultas && !validFaks.includes(next.fakultas)) {
           next.fakultas = "";
         }
         const validProdis = options.prodiByJenjang?.[value];
@@ -63,6 +63,7 @@ export function FilterBar({ filters, options }: { filters: Filters; options: Fil
       }
     }
 
+    if (facultyLocked) next.fakultas = "";
     router.replace(pathname + toQuery(next), { scroll: false });
   };
 
@@ -73,7 +74,7 @@ export function FilterBar({ filters, options }: { filters: Filters; options: Fil
   const hasActiveFilters = Boolean(
     filters.jenjang ||
       filters.jalur ||
-      filters.fakultas ||
+      (!facultyLocked && filters.fakultas) ||
       filters.prodi ||
       filters.tahun,
   );
@@ -95,12 +96,13 @@ export function FilterBar({ filters, options }: { filters: Filters; options: Fil
               {f.label}
             </span>
             <select
+              disabled={f.key === "fakultas" && facultyLocked}
               value={f.key === "tahun" ? (filters.tahun ?? "") : (filters[f.key] || "")}
               onChange={(e) => change(f.key, e.target.value)}
               className={selectCls}
             >
-              <option value="">{SEMUA}</option>
-              {f.options.map((o) => (
+              {!(f.key === "fakultas" && facultyLocked) && <option value="">{SEMUA}</option>}
+              {(f.key === "fakultas" && facultyLocked ? [filters.fakultas] : f.options).map((o) => (
                 <option key={o} value={o}>
                   {o}
                 </option>

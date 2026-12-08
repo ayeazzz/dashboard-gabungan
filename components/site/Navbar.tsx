@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { logoutAction } from "@/app/access-actions";
 
 interface NavbarProps {
   onToggleMobileSidebar?: () => void;
@@ -73,6 +74,11 @@ export default function Navbar({
           <span className="hidden sm:inline-block rounded-full bg-primary-subtle px-3 py-1 text-xs font-semibold text-ink border border-primary/40">
             Portal Analitik Akademik
           </span>
+          <form action={logoutAction}>
+            <button type="submit" className="rounded-lg border border-border px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-alt">
+              Keluar
+            </button>
+          </form>
         </div>
       </div>
     </header>

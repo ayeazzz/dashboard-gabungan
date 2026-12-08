@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { databaseConnection } from "../db-connection";
 
 const DEFAULT_SMUP_URL = "postgres://smup:smup@localhost:55432/dashboard_smup";
 
@@ -10,10 +11,9 @@ export function getPool(name: string, rawUrl: string): Pool {
   const pools = (globalForDb.dbPools ??= {});
   if (pools[name]) return pools[name];
 
-  const isSupabase = rawUrl.includes("supabase.com");
+  const { connection, isSupabase } = databaseConnection(rawUrl, true);
   const instance = new Pool({
-    connectionString: isSupabase ? rawUrl.replace(/[?&]sslmode=[^&]+/, "") : rawUrl,
-    ssl: isSupabase ? { rejectUnauthorized: false } : undefined,
+    ...connection,
     max: 3,
     connectionTimeoutMillis: isSupabase ? 5000 : 1500,
   });
@@ -24,7 +24,7 @@ export function getPool(name: string, rawUrl: string): Pool {
     }
   });
 
-  if (process.env.NODE_ENV !== "production") pools[name] = instance;
+  pools[name] = instance;
   return instance;
 }
 

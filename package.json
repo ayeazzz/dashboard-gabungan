@@ -12,7 +12,9 @@
     "db:down": "docker compose down",
     "db:setup": "node scripts/load-seed.mjs",
     "db:setup:herreg": "node scripts/setup-domain.mjs herreg",
-    "db:setup:nilai": "node scripts/setup-domain.mjs nilai"
+    "db:setup:nilai": "node scripts/setup-domain.mjs nilai",
+    "db:migrate:auth": "node scripts/setup-access.mjs migrate",
+    "db:seed:auth": "node scripts/setup-access.mjs seed"
   },
   "dependencies": {
     "next": "16.4.6",

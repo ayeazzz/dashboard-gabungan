@@ -6,6 +6,14 @@ export const cellTh =
 export const cellTd =
   "whitespace-nowrap px-2.5 py-2 sm:px-3 text-xs sm:text-[13px] text-ink tabular-nums";
 
+export function DashboardEmpty() {
+  return (
+    <p role="status" className="rounded-card bg-surface px-4 py-3 text-sm text-ink-muted shadow-card">
+      Tidak ada data untuk filter yang dipilih.
+    </p>
+  );
+}
+
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2.5 sm:space-y-3 min-w-0">

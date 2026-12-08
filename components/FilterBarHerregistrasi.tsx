@@ -21,9 +21,11 @@ function toQueryHerregistrasi(f: FiltersHerregistrasi): string {
 export default function FilterBarHerregistrasi({
   filters,
   options,
+  facultyLocked,
 }: {
   filters: FiltersHerregistrasi;
   options: FilterOptionsHerregistrasi;
+  facultyLocked: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -48,7 +50,7 @@ export default function FilterBarHerregistrasi({
     if (key === "jenjang") {
       if (value) {
         const validFaks = options.fakultasByJenjang?.[value];
-        if (validFaks && next.fakultas && !validFaks.includes(next.fakultas)) {
+        if (!facultyLocked && validFaks && next.fakultas && !validFaks.includes(next.fakultas)) {
           next.fakultas = "";
         }
         const validProdis = options.prodiByJenjang?.[value];
@@ -65,6 +67,7 @@ export default function FilterBarHerregistrasi({
       }
     }
 
+    if (facultyLocked) next.fakultas = "";
     router.replace(pathname + toQueryHerregistrasi(next), { scroll: false });
   };
 
@@ -74,7 +77,7 @@ export default function FilterBarHerregistrasi({
 
   const hasActiveFilters = Boolean(
     filters.jenjang ||
-      filters.fakultas ||
+      (!facultyLocked && filters.fakultas) ||
       filters.prodi ||
       filters.statusHerregistrasi ||
       filters.statusKrs,
@@ -106,11 +109,12 @@ export default function FilterBarHerregistrasi({
           <span className="mb-1 block text-[11px] font-bold text-ink-muted truncate">FAKULTAS</span>
           <select
             value={filters.fakultas}
+            disabled={facultyLocked}
             onChange={(e) => change("fakultas", e.target.value)}
             className={selectCls}
           >
-            <option value="">{SEMUA}</option>
-            {fakultasOptions.map((o) => (
+            {!facultyLocked && <option value="">{SEMUA}</option>}
+            {(facultyLocked ? [filters.fakultas] : fakultasOptions).map((o) => (
               <option key={o} value={o}>{o}</option>
             ))}
           </select>

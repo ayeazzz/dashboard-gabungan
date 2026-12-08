@@ -103,7 +103,25 @@ const navItems: NavItem[] = [
   },
 ];
 
+const accountItem: NavItem = {
+  label: "Kelola Akun",
+  href: "/kelola-akun",
+  description: "Akun dan hak akses",
+  icon: (active) => (
+    <svg
+      className={`size-5 shrink-0 transition-colors ${active ? "text-ink-strong" : "text-ink-muted group-hover:text-ink"}`}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth={2}
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m16-14h4m-2-2v4M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" />
+    </svg>
+  ),
+};
+
 interface SidebarProps {
+  canManageAccounts: boolean;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   isMobileOpen: boolean;
@@ -111,12 +129,14 @@ interface SidebarProps {
 }
 
 export default function Sidebar({
+  canManageAccounts,
   isCollapsed,
   onToggleCollapse,
   isMobileOpen,
   onCloseMobile,
 }: SidebarProps) {
   const pathname = usePathname();
+  const links = canManageAccounts ? [...navItems, accountItem] : navItems;
 
   const navContent = (isMobile = false) => (
     <div className="flex h-full flex-col justify-between p-3 sm:p-4">
@@ -131,12 +151,14 @@ export default function Sidebar({
         )}
 
         <nav className="space-y-1.5" aria-label="Navigasi Sidebar">
-          {navItems.map((item) => {
+          {links.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-label={item.label}
+                aria-current={active ? "page" : undefined}
                 onClick={() => {
                   if (isMobile) onCloseMobile();
                 }}

@@ -1,8 +1,12 @@
 import { FilterBar } from "@/components/dashboard/FilterBar";
+import { requireDashboardSession } from "@/lib/access/session";
+import { pool } from "@/lib/dashboard/db";
+import { resolveFacultyScope } from "@/lib/dashboard/faculty-scope";
 import { BarList, GroupedBars, Legend } from "@/components/dashboard/charts";
 import { DonutPanel } from "@/components/dashboard/DonutPanel";
 import { KET_SMUP } from "@/lib/dashboard/keterangan";
 import {
+  DashboardEmpty,
   KpiCard,
   PageHeader,
   Panel,
@@ -21,8 +25,15 @@ export default async function HalamanSmup({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const account = await requireDashboardSession();
+  const scope = await resolveFacultyScope(pool, account.role === "faculty" ? account.faculty_code : null);
   const filters = parseFilters(await searchParams);
-  const [options, data] = await Promise.all([getFilterOptions(), getSmupData(filters)]);
+  const options = await getFilterOptions(scope);
+  if (scope) {
+    filters.fakultas = scope.label;
+    if (!options.prodi.includes(filters.prodi)) filters.prodi = "";
+  }
+  const data = await getSmupData(filters, scope);
 
   const k = data.kpi;
   const tidakLulus = Math.max(k.pendaftar - k.diterima, 0);
@@ -33,10 +44,11 @@ export default async function HalamanSmup({
       <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 sm:gap-6 min-w-0">
         <PageHeader
           title="Keketatan SMUP"
-          note={`Snapshot data · tahun acuan ${k.tahunAcuan}`}
+          note={`Snapshot data · tahun acuan ${k.tahunAcuan ?? "-"}`}
         />
 
-        <FilterBar filters={filters} options={options} />
+        <FilterBar filters={filters} options={options} facultyLocked={scope !== null} />
+        {(k.pendaftar === 0) && <DashboardEmpty />}
 
         {/* KPI Cards: Responsif tanpa bertumpuk */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
@@ -58,7 +70,7 @@ export default async function HalamanSmup({
           <KpiCard
             label="Total Daya Tampung"
             value={int(k.dayaTampung)}
-            note={`Tahun acuan ${k.tahunAcuan} · ${int(k.prodiScope)} prodi`}
+            note={`Tahun acuan ${k.tahunAcuan ?? "-"} · ${int(k.prodiScope)} prodi`}
           />
           <KpiCard
             className="sm:col-span-2 md:col-span-1"
@@ -136,7 +148,7 @@ export default async function HalamanSmup({
                 items={data.topFavorit.map((p) => ({ label: p.prodi, value: p.pendaftar }))}
               />
             </Panel>
-            <Panel title="Prodi Terketat" note={`Top 10 · tahun acuan ${k.tahunAcuan}`}>
+            <Panel title="Prodi Terketat" note={`Top 10 · tahun acuan ${k.tahunAcuan ?? "-"}`}>
               <div className="relative max-h-[380px] overflow-auto border border-border/80 rounded-lg bg-surface shadow-inner scrollbar-thin">
                 <table className="w-full border-collapse">
                   <thead className="sticky top-0 z-20 bg-surface-alt shadow-[0_1px_2px_rgba(0,0,0,0.06)]">

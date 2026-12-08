@@ -56,7 +56,7 @@ export type SmupData = {
     rataKeketatan: number | null;
     keketatanGabungan: number | null;
     pctRegistrasi: number | null;
-    tahunAcuan: number;
+    tahunAcuan: number | null;
     prodiScope: number;
     prodiBerdata: number;
     duplikat: number;

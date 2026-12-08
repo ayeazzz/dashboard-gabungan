@@ -1,7 +1,10 @@
 import { BarList, GroupedBars, Legend } from "@/components/dashboard/charts";
+import { requireDashboardSession } from "@/lib/access/session";
+import { getHerregPool } from "@/lib/dashboard/db";
+import { resolveFacultyScope } from "@/lib/dashboard/faculty-scope";
 import { DonutPanel } from "@/components/dashboard/DonutPanel";
 import { KET_HERREG } from "@/lib/dashboard/keterangan";
-import { KpiCard, PageHeader, Panel, PanelGrid, Section } from "@/components/dashboard/ui";
+import { DashboardEmpty, KpiCard, PageHeader, Panel, PanelGrid, Section } from "@/components/dashboard/ui";
 import { TableHerregistrasiProdi } from "@/components/dashboard/TableHerregistrasiProdi";
 import { SERIES, int, pct } from "@/lib/dashboard/format";
 import { getFilterOptionsHerregistrasi, getHerregistrasiData } from "@/lib/dashboard/query-herregistrasi";
@@ -40,11 +43,15 @@ export default async function HalamanHerregistrasi({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const account = await requireDashboardSession();
+  const scope = await resolveFacultyScope(getHerregPool(), account.role === "faculty" ? account.faculty_code : null);
   const filters = parseFiltersHerregistrasi(await searchParams);
-  const [options, data] = await Promise.all([
-    getFilterOptionsHerregistrasi(),
-    getHerregistrasiData(filters),
-  ]);
+  const options = await getFilterOptionsHerregistrasi(scope);
+  if (scope) {
+    filters.fakultas = scope.label;
+    if (!options.prodi.includes(filters.prodi)) filters.prodi = "";
+  }
+  const data = await getHerregistrasiData(filters, scope);
 
   const { kpi } = data;
 
@@ -83,7 +90,8 @@ export default async function HalamanHerregistrasi({
           note="Data herregistrasi dan KRS semester aktif"
         />
 
-        <FilterBarHerregistrasi filters={filters} options={options} />
+        <FilterBarHerregistrasi filters={filters} options={options} facultyLocked={scope !== null} />
+        {(kpi.jumlahMahasiswa === 0) && <DashboardEmpty />}
 
         {/* KPI Cards: Responsif tanpa bertumpuk */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
