@@ -15,7 +15,7 @@ async function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <AccessCard title="Masuk ke Portal Analitik Akademik">
+    <AccessCard title="Masuk ke Portal Analitik Akademik" showPortalHeader>
       <Suspense fallback={<p className="text-sm text-ink-muted">Memuat…</p>}>
         <LoginContent />
       </Suspense>
