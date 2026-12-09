@@ -12,6 +12,79 @@ const field = "w-full rounded-lg border border-border bg-surface px-3 py-2 text-
 const secondaryButton = "rounded-lg border border-border px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-alt disabled:opacity-60";
 const primaryButton = "rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-ink hover:brightness-95 disabled:opacity-60";
 
+function AccountProfileForm({
+  account,
+  faculties,
+  action,
+  busy,
+}: {
+  account?: ManagedAccount;
+  faculties: AccountFaculty[];
+  action: (data: FormData) => void;
+  busy: boolean;
+}) {
+  const [role, setRole] = useState<AccountRole>(account?.role ?? "faculty");
+  const [displayName, setDisplayName] = useState(account?.display_name ?? "");
+  const [username, setUsername] = useState("");
+  const [facultyCode, setFacultyCode] = useState(account?.faculty_code ?? "");
+  const [dashboardMask, setDashboardMask] = useState(account?.dashboard_mask ?? allDashboards);
+  return (
+    <form action={action} onReset={(event) => event.preventDefault()}>
+      <input type="hidden" name="kind" value={account ? "update" : "create"} />
+      {account && <input type="hidden" name="id" value={account.id} />}
+      <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1 text-sm font-medium">
+          <span>Nama tampilan</span>
+          <input name="displayName" className={field} value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={100} required />
+        </label>
+        {!account && (
+          <label className="block space-y-1 text-sm font-medium">
+            <span>Username</span>
+            <input name="username" className={field} value={username} onChange={(event) => setUsername(event.target.value)} autoCapitalize="none" autoComplete="off" minLength={3} maxLength={64} required />
+          </label>
+        )}
+        <label className="block space-y-1 text-sm font-medium">
+          <span>Role</span>
+          <select name="role" className={field} value={role} onChange={(event) => setRole(event.target.value as AccountRole)}>
+            {Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        {role === "faculty" && (
+          <label className="block space-y-1 text-sm font-medium">
+            <span>Fakultas</span>
+            <select name="facultyCode" className={field} value={facultyCode} onChange={(event) => setFacultyCode(event.target.value)} required>
+              <option value="">Pilih fakultas</option>
+              {faculties.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+            </select>
+          </label>
+        )}
+        {role === "faculty" && (
+          <fieldset className="space-y-2 sm:col-span-2">
+            <legend className="mb-2 text-sm font-medium">Akses dashboard</legend>
+            {dashboardAccess.map(({ flag, label }) => (
+              <label key={flag} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="dashboard"
+                  value={flag}
+                  checked={(dashboardMask & flag) !== 0}
+                  onChange={(event) => setDashboardMask((mask) => event.target.checked ? mask | flag : mask & ~flag)}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <div className="sm:col-span-2">
+          <button type="submit" className={primaryButton} disabled={busy}>
+            {account ? "Simpan perubahan" : "Buat akun"}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
 function AccountEditor({
   account,
   faculties,
@@ -21,14 +94,12 @@ function AccountEditor({
   faculties: AccountFaculty[];
   close: () => void;
 }) {
-  const [role, setRole] = useState<AccountRole>(account?.role ?? "faculty");
-  const [displayName, setDisplayName] = useState(account?.display_name ?? "");
-  const [username, setUsername] = useState("");
-  const [facultyCode, setFacultyCode] = useState(account?.faculty_code ?? "");
-  const [dashboardMask, setDashboardMask] = useState(account?.dashboard_mask ?? allDashboards);
   const [state, action, pending] = useActionState(manageAccountAction, null);
   const success = state && "message" in state ? state : null;
   const busy = pending || Boolean(success?.password);
+  const savedProfile = account
+    ? JSON.stringify([account.display_name, account.role, account.faculty_code, account.dashboard_mask])
+    : "new";
 
   return (
     <section className="rounded-card bg-surface p-4 shadow-card sm:p-5" aria-label={account ? "Edit akun" : "Tambah akun"}>
@@ -40,59 +111,7 @@ function AccountEditor({
         <button type="button" className={secondaryButton} onClick={close} disabled={pending}>Tutup</button>
       </div>
 
-      <form action={action}>
-        <input type="hidden" name="kind" value={account ? "update" : "create"} />
-        {account && <input type="hidden" name="id" value={account.id} />}
-        <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1 text-sm font-medium">
-            <span>Nama tampilan</span>
-            <input name="displayName" className={field} value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={100} required />
-          </label>
-          {!account && (
-            <label className="block space-y-1 text-sm font-medium">
-              <span>Username</span>
-              <input name="username" className={field} value={username} onChange={(event) => setUsername(event.target.value)} autoCapitalize="none" autoComplete="off" minLength={3} maxLength={64} required />
-            </label>
-          )}
-          <label className="block space-y-1 text-sm font-medium">
-            <span>Role</span>
-            <select name="role" className={field} value={role} onChange={(event) => setRole(event.target.value as AccountRole)}>
-              {Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          {role === "faculty" && (
-            <label className="block space-y-1 text-sm font-medium">
-              <span>Fakultas</span>
-              <select name="facultyCode" className={field} value={facultyCode} onChange={(event) => setFacultyCode(event.target.value)} required>
-                <option value="">Pilih fakultas</option>
-                {faculties.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
-              </select>
-            </label>
-          )}
-          {role === "faculty" && (
-            <fieldset className="space-y-2 sm:col-span-2">
-              <legend className="mb-2 text-sm font-medium">Akses dashboard</legend>
-              {dashboardAccess.map(({ flag, label }) => (
-                <label key={flag} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="dashboard"
-                    value={flag}
-                    checked={(dashboardMask & flag) !== 0}
-                    onChange={(event) => setDashboardMask((mask) => event.target.checked ? mask | flag : mask & ~flag)}
-                  />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-          )}
-          <div className="sm:col-span-2">
-            <button type="submit" className={primaryButton} disabled={busy}>
-              {account ? "Simpan perubahan" : "Buat akun"}
-            </button>
-          </div>
-        </fieldset>
-      </form>
+      <AccountProfileForm key={savedProfile} account={account} faculties={faculties} action={action} busy={busy} />
 
       {account && (
         <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">

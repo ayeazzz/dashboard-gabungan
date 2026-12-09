@@ -243,6 +243,17 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
     await editor.getByRole("checkbox", { name: "Herregistrasi dan KRS" }).uncheck();
     await editor.getByRole("button", { name: "Simpan perubahan" }).click();
     await page.getByRole("row").filter({ hasText: petugas }).getByRole("cell", { name: "Nilai Mahasiswa", exact: true }).waitFor();
+    assert.equal(await editor.locator("[name=role]").inputValue(), "faculty");
+    assert.equal(await editor.locator("[name=facultyCode]").inputValue(), "12");
+    assert.equal(await editor.getByRole("checkbox", { name: "SMUP dan PMB" }).isChecked(), false);
+    assert.equal(await editor.getByRole("checkbox", { name: "Herregistrasi dan KRS" }).isChecked(), false);
+    assert.ok(await editor.getByRole("checkbox", { name: "Nilai Mahasiswa" }).isChecked());
+    const repeatedSave = page.waitForResponse((response) => actionPost(response.request()));
+    await editor.getByRole("button", { name: "Simpan perubahan" }).click();
+    await repeatedSave;
+    await message(page, "Perubahan akun disimpan.");
+    assert.equal(await editor.locator("[name=role]").inputValue(), "faculty");
+    assert.equal(await editor.locator("[name=facultyCode]").inputValue(), "12");
     await other.goto("/pmb");
     await other.waitForURL(origin + "/nilai");
     assert.equal(await other.getByRole("link", { name: "Keketatan SMUP", exact: true }).count(), 0);
