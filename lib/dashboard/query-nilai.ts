@@ -12,9 +12,9 @@ function nvl(v: string | undefined): string {
   return (v ?? "").trim();
 }
 
-function whereClause(f: FiltersNilai): { sql: string; params: (string | null)[] } {
+function whereClause(f: FiltersNilai): { sql: string; params: (string | number | null)[] } {
   const conditions: string[] = [];
-  const params: (string | null)[] = [];
+  const params: (string | number | null)[] = [];
 
   if (nvl(f.jenjang)) {
     params.push(f.jenjang);
@@ -27,6 +27,10 @@ function whereClause(f: FiltersNilai): { sql: string; params: (string | null)[] 
   if (nvl(f.prodi)) {
     params.push(f.prodi);
     conditions.push(`ps.label = $${params.length}`);
+  }
+  if (f.tahun !== null) {
+    params.push(f.tahun);
+    conditions.push(`nm.tahun_masuk = $${params.length}`);
   }
   if (nvl(f.kategoriNilai)) {
     params.push(f.kategoriNilai);
@@ -69,6 +73,7 @@ export async function getFilterOptionsNilai(scope: FacultyScope): Promise<Filter
       'jenjang',  (SELECT coalesce(json_agg(nama ORDER BY id), '[]'::json) FROM jenjang),
       'fakultas', (SELECT coalesce(json_agg(nama_lengkap ORDER BY id), '[]'::json) FROM fakultas),
       'prodi',    (SELECT coalesce(json_agg(label ORDER BY label), '[]'::json) FROM program_studi),
+      'tahun',    (SELECT coalesce(json_agg(t ORDER BY t DESC), '[]'::json) FROM (SELECT DISTINCT tahun_masuk AS t FROM nilai_mahasiswa) x),
       'fakultasByJenjang', (
         SELECT json_object_agg(j_nama, faks) FROM (
           SELECT j.nama AS j_nama, json_agg(DISTINCT fa.nama_lengkap ORDER BY fa.nama_lengkap) AS faks

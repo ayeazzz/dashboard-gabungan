@@ -4,6 +4,7 @@ export type FiltersNilai = {
   jenjang: string;
   fakultas: string;
   prodi: string;
+  tahun: number | null;
   kategoriNilai: string; // '' | 'Reguler' | 'Perbaikan' | 'Alih Kredit'
   jenisNilai: string;    // '' | 'A' | 'A-' | 'B+' | 'B' | 'B-' | 'C+' | 'C' | 'D' | 'E' | 'K' | 'Null'
 };
@@ -12,6 +13,7 @@ export type FilterOptionsNilai = {
   jenjang: string[];
   fakultas: string[];
   prodi: string[];
+  tahun: number[];
   fakultasByJenjang?: Record<string, string[]>;
   prodiByJenjang?: Record<string, string[]>;
   prodiByFakultas?: Record<string, string[]>;

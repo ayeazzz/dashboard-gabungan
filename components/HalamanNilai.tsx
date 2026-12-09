@@ -23,10 +23,12 @@ import FilterBarNilai from "@/components/FilterBarNilai";
 
 function parseFiltersNilai(sp: Record<string, string | string[] | undefined>): FiltersNilai {
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+  const tahun = Number(one(sp.tahun));
   return {
     jenjang: one(sp.jenjang),
     fakultas: one(sp.fakultas),
     prodi: one(sp.prodi),
+    tahun: Number.isInteger(tahun) && tahun > 0 ? tahun : null,
     kategoriNilai: one(sp.kategoriNilai),
     jenisNilai: one(sp.jenisNilai),
   };
@@ -191,7 +193,7 @@ export default async function HalamanNilai({
         {/* Footer info filter */}
         <p className="text-[11px] sm:text-xs text-ink-muted">
           Filter aktif: fakultas {filters.fakultas || SEMUA}, prodi {filters.prodi || SEMUA},
-          kategori {filters.kategoriNilai || SEMUA}, jenis {filters.jenisNilai || SEMUA}.
+          tahun masuk {filters.tahun ?? SEMUA}, kategori {filters.kategoriNilai || SEMUA}, jenis {filters.jenisNilai || SEMUA}.
         </p>
       </div>
     </div>

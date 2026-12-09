@@ -9,7 +9,7 @@ const src = readFileSync(new URL("../lib/dashboard/mock-nilai.ts", import.meta.u
 const out = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
 const { getMockNilaiData } = await import(`data:text/javascript;base64,${Buffer.from(out.outputText).toString("base64")}`);
 
-const base = { jenjang: "", fakultas: "", prodi: "", kategoriNilai: "", jenisNilai: "" };
+const base = { jenjang: "", fakultas: "", prodi: "", tahun: null, kategoriNilai: "", jenisNilai: "" };
 const sum = (rows, key) => rows.reduce((a, r) => a + r[key], 0);
 
 const cases = [
@@ -21,6 +21,8 @@ const cases = [
   { jenisNilai: "A" },
   { jenisNilai: "Null" },
   { jenjang: "Sarjana", kategoriNilai: "Reguler", jenisNilai: "B" },
+  { tahun: 2024 },
+  { fakultas: "18 - Ilmu Budaya", tahun: 2023 },
 ];
 
 for (const c of cases) {

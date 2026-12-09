@@ -34,8 +34,9 @@ SELECT
   CASE WHEN flag_regist = 1 THEN 'KRS' ELSE 'Tidak KRS' END
 FROM pendaftaran;
 
-INSERT INTO nilai_mahasiswa (prodi_id, fakultas_id, jenjang_id, mata_kuliah, jenis_nilai, status_nilai)
+INSERT INTO nilai_mahasiswa (prodi_id, fakultas_id, jenjang_id, mata_kuliah, jenis_nilai, status_nilai, tahun_masuk)
 SELECT prodi_id, fakultas_id, jenjang_id, 'Mata Kuliah Uji',
        CASE WHEN flag_lulus = 1 THEN 'A' END,
-       CASE WHEN flag_lulus = 1 THEN 'Lengkap' ELSE 'Null' END
+       CASE WHEN flag_lulus = 1 THEN 'Lengkap' ELSE 'Null' END,
+       tahun_masuk
 FROM pendaftaran;
