@@ -4,6 +4,7 @@ export type FiltersHerregistrasi = {
   jenjang: string;
   fakultas: string;
   prodi: string;
+  tahun: number | null;
   statusHerregistrasi: string; // '' | 'Herregistrasi' | 'Tidak Herregistrasi'
   statusKrs: string;            // '' | 'KRS' | 'Tidak KRS'
 };
@@ -12,6 +13,7 @@ export type FilterOptionsHerregistrasi = {
   jenjang: string[];
   fakultas: string[];
   prodi: string[];
+  tahun: number[];
   fakultasByJenjang?: Record<string, string[]>;
   prodiByJenjang?: Record<string, string[]>;
   prodiByFakultas?: Record<string, string[]>;

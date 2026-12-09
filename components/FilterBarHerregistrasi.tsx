@@ -12,6 +12,7 @@ function toQueryHerregistrasi(f: FiltersHerregistrasi): string {
   if (f.jenjang) q.set("jenjang", f.jenjang);
   if (f.fakultas) q.set("fakultas", f.fakultas);
   if (f.prodi) q.set("prodi", f.prodi);
+  if (f.tahun) q.set("tahun", String(f.tahun));
   if (f.statusHerregistrasi) q.set("statusHerregistrasi", f.statusHerregistrasi);
   if (f.statusKrs) q.set("statusKrs", f.statusKrs);
   const s = q.toString();
@@ -45,7 +46,12 @@ export default function FilterBarHerregistrasi({
   }
 
   const change = (key: keyof FiltersHerregistrasi, value: string) => {
-    const next: FiltersHerregistrasi = { ...filters, [key]: value };
+    const next: FiltersHerregistrasi = { ...filters };
+    if (key === "tahun") {
+      next.tahun = value ? Number(value) : null;
+    } else {
+      next[key] = value;
+    }
 
     if (key === "jenjang") {
       if (value) {
@@ -79,6 +85,7 @@ export default function FilterBarHerregistrasi({
     filters.jenjang ||
       (!facultyLocked && filters.fakultas) ||
       filters.prodi ||
+      filters.tahun ||
       filters.statusHerregistrasi ||
       filters.statusKrs,
   );
@@ -88,7 +95,7 @@ export default function FilterBarHerregistrasi({
 
   return (
     <div className="rounded-card bg-surface p-3.5 sm:p-4 shadow-card min-w-0">
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
         {/* Jenjang */}
         <label className="block min-w-0">
           <span className="mb-1 block text-[11px] font-bold text-ink-muted truncate">JENJANG</span>
@@ -130,6 +137,21 @@ export default function FilterBarHerregistrasi({
           >
             <option value="">{SEMUA}</option>
             {prodiOptions.map((o) => (
+              <option key={o} value={o}>{o}</option>
+            ))}
+          </select>
+        </label>
+
+        {/* Tahun Masuk */}
+        <label className="block min-w-0">
+          <span className="mb-1 block text-[11px] font-bold text-ink-muted truncate">TAHUN MASUK</span>
+          <select
+            value={filters.tahun ?? ""}
+            onChange={(e) => change("tahun", e.target.value)}
+            className={selectCls}
+          >
+            <option value="">{SEMUA}</option>
+            {(options.tahun ?? []).map((o) => (
               <option key={o} value={o}>{o}</option>
             ))}
           </select>

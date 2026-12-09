@@ -17,10 +17,12 @@ function parseFiltersHerregistrasi(
   sp: Record<string, string | string[] | undefined>,
 ): FiltersHerregistrasi {
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+  const tahun = Number(one(sp.tahun));
   return {
     jenjang: one(sp.jenjang),
     fakultas: one(sp.fakultas),
     prodi: one(sp.prodi),
+    tahun: Number.isInteger(tahun) && tahun > 0 ? tahun : null,
     statusHerregistrasi: one(sp.statusHerregistrasi),
     statusKrs: one(sp.statusKrs),
   };

@@ -10,9 +10,9 @@ import type {
 
 // ─── Helper ─────────────────────────────────────────────────────────────────
 
-function buildWhere(f: FiltersHerregistrasi): { where: string; params: string[] } {
+function buildWhere(f: FiltersHerregistrasi): { where: string; params: (string | number)[] } {
   const conditions: string[] = ["1=1"];
-  const params: string[] = [];
+  const params: (string | number)[] = [];
   let idx = 1;
 
   if (f.jenjang) {
@@ -26,6 +26,10 @@ function buildWhere(f: FiltersHerregistrasi): { where: string; params: string[] 
   if (f.prodi) {
     conditions.push(`ps.label = $${idx++}`);
     params.push(f.prodi);
+  }
+  if (f.tahun !== null) {
+    conditions.push(`ma.tahun_masuk = $${idx++}`);
+    params.push(f.tahun);
   }
   if (f.statusHerregistrasi) {
     conditions.push(`ma.status_herregistrasi = $${idx++}`);
@@ -53,6 +57,7 @@ export async function getFilterOptionsHerregistrasi(scope: FacultyScope): Promis
       'jenjang',  (SELECT coalesce(json_agg(nama ORDER BY id), '[]'::json) FROM jenjang),
       'fakultas', (SELECT coalesce(json_agg(nama_lengkap ORDER BY id), '[]'::json) FROM fakultas),
       'prodi',    (SELECT coalesce(json_agg(label ORDER BY label), '[]'::json) FROM program_studi),
+      'tahun',    (SELECT coalesce(json_agg(t ORDER BY t DESC), '[]'::json) FROM (SELECT DISTINCT tahun_masuk AS t FROM mahasiswa_aktif) x),
       'fakultasByJenjang', (
         SELECT json_object_agg(j_nama, faks) FROM (
           SELECT j.nama AS j_nama, json_agg(DISTINCT fa.nama_lengkap ORDER BY fa.nama_lengkap) AS faks
