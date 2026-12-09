@@ -40,3 +40,4 @@ CREATE INDEX ix_ma_fakultas ON mahasiswa_aktif (fakultas_id);
 CREATE INDEX ix_ma_prodi ON mahasiswa_aktif (prodi_id);
 CREATE INDEX ix_ma_status_h ON mahasiswa_aktif (status_herregistrasi);
 CREATE INDEX ix_ma_status_krs ON mahasiswa_aktif (status_krs);
+CREATE INDEX ix_ma_tahun_masuk ON mahasiswa_aktif (tahun_masuk);

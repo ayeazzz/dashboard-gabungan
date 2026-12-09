@@ -32,6 +32,7 @@ CREATE TABLE nilai_mahasiswa (
   kategori_nilai varchar(30) NOT NULL DEFAULT 'Reguler',
   jenis_nilai    varchar(10),
   status_nilai   varchar(20) NOT NULL,
+  tahun_masuk    smallint NOT NULL DEFAULT 2025,
   tahun_ajaran   varchar(10) NOT NULL DEFAULT '2024/2025',
   semester       varchar(10) NOT NULL DEFAULT 'Ganjil'
 );
@@ -41,3 +42,4 @@ CREATE INDEX ix_nm_fakultas ON nilai_mahasiswa (fakultas_id);
 CREATE INDEX ix_nm_status ON nilai_mahasiswa (status_nilai);
 CREATE INDEX ix_nm_jenis ON nilai_mahasiswa (jenis_nilai);
 CREATE INDEX ix_nm_kategori ON nilai_mahasiswa (kategori_nilai);
+CREATE INDEX ix_nm_tahun_masuk ON nilai_mahasiswa (tahun_masuk);

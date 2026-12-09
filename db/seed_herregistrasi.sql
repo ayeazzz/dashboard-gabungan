@@ -92,8 +92,8 @@ WITH
         WHEN (wj.i * 11 + 5) % 10000 < 9399                 THEN 'KRS'
         ELSE                                                       'Tidak KRS'
       END AS status_krs,
-      -- Tahun masuk: campuran 2021-2024 deterministik
-      (2021 + (wj.i % 4))::smallint AS tahun_masuk,
+      -- Tahun masuk: campuran 2020-2025 deterministik
+      (2020 + (wj.i % 6))::smallint AS tahun_masuk,
       -- Semester: 1-8 deterministik
       (1 + (wj.i % 8))::smallint AS semester
     FROM with_jenis wj
@@ -117,4 +117,5 @@ CREATE INDEX IF NOT EXISTS ix_ma_fakultas   ON mahasiswa_aktif (fakultas_id);
 CREATE INDEX IF NOT EXISTS ix_ma_prodi      ON mahasiswa_aktif (prodi_id);
 CREATE INDEX IF NOT EXISTS ix_ma_status_her ON mahasiswa_aktif (status_herregistrasi);
 CREATE INDEX IF NOT EXISTS ix_ma_status_krs ON mahasiswa_aktif (status_krs);
-CREATE INDEX IF NOT EXISTS ix_ma_jenis      ON mahasiswa_aktif (jenis_herregistrasi);
+CREATE INDEX IF NOT EXISTS ix_ma_jenis       ON mahasiswa_aktif (jenis_herregistrasi);
+CREATE INDEX IF NOT EXISTS ix_ma_tahun_masuk ON mahasiswa_aktif (tahun_masuk);

@@ -6,7 +6,7 @@ TRUNCATE nilai_mahasiswa RESTART IDENTITY;
 
 INSERT INTO nilai_mahasiswa (
   prodi_id, fakultas_id, jenjang_id, mata_kuliah,
-  kategori_nilai, jenis_nilai, status_nilai, tahun_ajaran, semester
+  kategori_nilai, jenis_nilai, status_nilai, tahun_masuk, tahun_ajaran, semester
 )
 WITH
   seq AS (
@@ -64,6 +64,7 @@ SELECT
     ELSE NULL
   END AS jenis_nilai,
   m.status_nilai,
+  (2020 + (m.i % 6))::smallint AS tahun_masuk,
   CASE WHEN (m.i % 3) = 0 THEN '2023/2024' ELSE '2024/2025' END AS tahun_ajaran,
   CASE WHEN (m.i % 2) = 0 THEN 'Genap' ELSE 'Ganjil' END AS semester
 FROM mapped m;
