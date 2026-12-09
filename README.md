@@ -95,6 +95,16 @@ sandi, serta mengaktifkan atau menonaktifkan akun. Kata sandi sementara
 ditampilkan saat akun dibuat atau direset dan harus diganti saat login.
 Reset dan penonaktifan mengakhiri semua sesi akun terkait.
 
+Untuk Akun Fakultas, Super Admin dapat memilih akses ke **SMUP dan PMB**,
+**Herregistrasi dan KRS**, dan **Nilai Mahasiswa** secara terpisah. Akun lama
+mendapat semua akses dashboard saat migrasi dijalankan. Setiap pengguna
+dapat mengganti kata sandinya sendiri dari menu profil di navbar dengan
+memasukkan kata sandi saat ini. Proses itu mengakhiri sesi lain milik akun.
+
+Untuk memperbarui database akun yang sudah ada, jalankan `npm run db:migrate:auth`
+sebelum menjalankan versi aplikasi yang baru. Seed akun tidak diperlukan
+untuk memperbarui hak akses.
+
 ## Setup akun untuk database baru
 
 Untuk menyiapkan database akun yang masih kosong, atur `DATABASE_URL_AUTH`

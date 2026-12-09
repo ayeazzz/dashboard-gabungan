@@ -15,6 +15,7 @@ const loginRoute = "**/login";
 const passwordRoute = "**/ganti-kata-sandi";
 const directory = "/kelola-akun";
 const manageLink = (page) => page.getByRole("link", { name: "Kelola Akun", exact: true });
+const profileButton = (page) => page.getByRole("button", { name: "Menu profil", exact: true });
 const manageUser = (page, username) => page.getByRole("button", { name: `Kelola ${username}`, exact: true });
 const message = (page, text) => page.getByRole("status").getByText(text, { exact: true }).waitFor();
 const facultyFilter = (page) => page.locator("label").filter({ has: page.getByText("FAKULTAS", { exact: true }) }).locator("select");
@@ -34,6 +35,7 @@ async function changePassword(page, password) {
 }
 
 async function logOut(page) {
+  await profileButton(page).click();
   await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await page.waitForURL(loginRoute);
 }
@@ -228,6 +230,23 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
     await message(page, "Perubahan akun disimpan.");
     await other.goto("/nilai");
     assert.equal(await facultyFilter(other).inputValue(), economics.label);
+    const profile = other.locator("#profile-menu");
+    const facultyName = profile.getByText(economics.label, { exact: true });
+    await profile.waitFor({ state: "hidden" });
+    await profileButton(other).hover();
+    await facultyName.waitFor({ state: "visible" });
+    await profile.getByRole("link", { name: "Ganti kata sandi" }).hover();
+    assert.ok(await facultyName.isVisible());
+    await other.keyboard.press("Escape");
+    await profile.waitFor({ state: "hidden" });
+    await editor.getByRole("checkbox", { name: "SMUP dan PMB" }).uncheck();
+    await editor.getByRole("checkbox", { name: "Herregistrasi dan KRS" }).uncheck();
+    await editor.getByRole("button", { name: "Simpan perubahan" }).click();
+    await page.getByRole("row").filter({ hasText: petugas }).getByRole("cell", { name: "Nilai Mahasiswa", exact: true }).waitFor();
+    await other.goto("/pmb");
+    await other.waitForURL(origin + "/nilai");
+    assert.equal(await other.getByRole("link", { name: "Keketatan SMUP", exact: true }).count(), 0);
+    assert.equal(await other.getByRole("link", { name: "Herregistrasi & KRS", exact: true }).count(), 0);
     await editor.locator("[name=role]").selectOption("admin");
     await editor.getByRole("button", { name: "Simpan perubahan" }).click();
     await page.getByRole("row").filter({ hasText: petugas }).getByRole("cell", { name: "Admin", exact: true }).waitFor();
@@ -256,6 +275,18 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
     await editor.getByRole("button", { name: "Aktifkan akun" }).click();
     await message(page, "Akun diaktifkan.");
     await signIn(other, petugas, replacement);
+    await profileButton(other).click();
+    await other.getByRole("link", { name: "Ganti kata sandi", exact: true }).click();
+    await other.waitForURL("**/profil");
+    const updatedPassword = newPassword();
+    await other.getByLabel("Kata sandi saat ini", { exact: true }).fill(newPassword());
+    await changePassword(other, updatedPassword);
+    await other.getByText("Kata sandi saat ini salah.", { exact: true }).waitFor();
+    await other.getByLabel("Kata sandi saat ini", { exact: true }).fill(replacement);
+    await changePassword(other, updatedPassword);
+    await other.getByText("Kata sandi berhasil diubah.", { exact: true }).waitFor();
+    await logOut(other);
+    await signIn(other, petugas, updatedPassword);
     await other.context().close();
     await logOut(page);
   });
