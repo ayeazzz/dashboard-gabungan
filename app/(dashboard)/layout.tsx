@@ -7,7 +7,15 @@ export const instant = false;
 
 async function ProtectedDashboard({ children }: { children: ReactNode }) {
   const account = await requireDashboardSession();
-  return <DashboardLayout canManageAccounts={account.role === "super_admin"}>{children}</DashboardLayout>;
+  return (
+    <DashboardLayout
+      canManageAccounts={account.role === "super_admin"}
+      dashboardMask={account.dashboardMask}
+      profileName={account.faculty_label ?? account.display_name}
+    >
+      {children}
+    </DashboardLayout>
+  );
 }
 
 export default function Layout({ children }: { children: ReactNode }) {

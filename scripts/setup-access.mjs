@@ -22,7 +22,7 @@ async function withClient(config, run) {
 }
 
 export async function migrateAccess(client) {
-  for (const migration of ["001_dashboard_accounts.sql", "002_login_attempts.sql"]) {
+  for (const migration of ["001_dashboard_accounts.sql", "002_login_attempts.sql", "003_account_dashboard_access.sql"]) {
     const sql = await readFile(new URL(`../db/migrations/${migration}`, import.meta.url), "utf8");
     await client.query(sql);
   }

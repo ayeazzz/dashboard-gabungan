@@ -38,7 +38,7 @@ export default async function HalamanNilai({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const account = await requireDashboardSession();
+  const account = await requireDashboardSession(4);
   const scope = await resolveFacultyScope(getNilaiPool(), account.role === "faculty" ? account.faculty_code : null);
   const filters = parseFiltersNilai(await searchParams);
   const options = await getFilterOptionsNilai(scope);

@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { cellTd, cellTh } from "@/components/dashboard/ui";
 import type { AccountFaculty, ManagedAccount } from "@/lib/access/accounts";
 import { roleLabels, type AccountRole } from "@/lib/access/roles";
+import { allDashboards, dashboardAccess } from "@/lib/access/dashboard-access";
 import { manageAccountAction } from "./actions";
 
 const field = "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -24,6 +25,7 @@ function AccountEditor({
   const [displayName, setDisplayName] = useState(account?.display_name ?? "");
   const [username, setUsername] = useState("");
   const [facultyCode, setFacultyCode] = useState(account?.faculty_code ?? "");
+  const [dashboardMask, setDashboardMask] = useState(account?.dashboard_mask ?? allDashboards);
   const [state, action, pending] = useActionState(manageAccountAction, null);
   const success = state && "message" in state ? state : null;
   const busy = pending || Boolean(success?.password);
@@ -66,6 +68,23 @@ function AccountEditor({
                 {faculties.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
               </select>
             </label>
+          )}
+          {role === "faculty" && (
+            <fieldset className="space-y-2 sm:col-span-2">
+              <legend className="mb-2 text-sm font-medium">Akses dashboard</legend>
+              {dashboardAccess.map(({ flag, label }) => (
+                <label key={flag} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="dashboard"
+                    value={flag}
+                    checked={(dashboardMask & flag) !== 0}
+                    onChange={(event) => setDashboardMask((mask) => event.target.checked ? mask | flag : mask & ~flag)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
           )}
           <div className="sm:col-span-2">
             <button type="submit" className={primaryButton} disabled={busy}>
@@ -143,7 +162,7 @@ export default function AccountManager({
           <table className="w-full border-collapse text-left">
             <thead className="bg-surface-alt">
               <tr>
-                {["Nama", "Username", "Role", "Fakultas", "Status", "Tindakan"].map((label) => (
+                {["Nama", "Username", "Role", "Fakultas", "Dashboard", "Status", "Tindakan"].map((label) => (
                   <th key={label} scope="col" className={cellTh}>{label}</th>
                 ))}
               </tr>
@@ -158,6 +177,11 @@ export default function AccountManager({
                   <td className={cellTd}>{account.username}</td>
                   <td className={cellTd}>{roleLabels[account.role]}</td>
                   <td className={cellTd}>{account.faculty_code ? facultyLabels.get(account.faculty_code) ?? account.faculty_code : "Semua"}</td>
+                  <td className={cellTd}>
+                    {account.role !== "faculty" || account.dashboard_mask === allDashboards
+                      ? "Semua"
+                      : dashboardAccess.filter(({ flag }) => (account.dashboard_mask & flag) !== 0).map(({ label }) => label).join(", ") || "Tidak ada"}
+                  </td>
                   <td className={cellTd}>
                     <span className={account.is_active ? "font-medium text-emerald-800" : "text-ink-muted"}>
                       {account.is_active ? "Aktif" : "Nonaktif"}

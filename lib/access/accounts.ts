@@ -11,12 +11,13 @@ export type ManagedAccount = {
   display_name: string;
   role: AccountRole;
   faculty_code: string | null;
+  dashboard_mask: number;
   is_active: boolean;
 };
 
 export type AccountFaculty = { code: string; label: string };
 
-type Profile = { displayName: string; role: AccountRole; facultyCode: string | null };
+type Profile = { displayName: string; role: AccountRole; facultyCode: string | null; dashboardMask: number };
 
 export type AccountChange =
   | { kind: "create"; profile: Profile; username: string }
@@ -33,7 +34,7 @@ export async function getAccountDirectory() {
   const db = getAccessPool();
   const [accounts, faculties] = await Promise.all([
     db.query<ManagedAccount>(`
-      SELECT id, username, display_name, role, faculty_code, is_active
+      SELECT id, username, display_name, role, faculty_code, dashboard_mask, is_active
       FROM dashboard_access.accounts
       ORDER BY is_active DESC, username
     `),
@@ -55,11 +56,11 @@ async function applyChange(client: PoolClient, actorId: string, change: AccountC
     const password = randomBytes(18).toString("base64url");
     const passwordHash = await hashPassword(password);
     const inserted = await client.query(`
-      INSERT INTO dashboard_access.accounts (username, display_name, role, faculty_code, password_hash)
-      VALUES ($1, $2, $3, $4, $5)
+      INSERT INTO dashboard_access.accounts (username, display_name, role, faculty_code, password_hash, dashboard_mask)
+      VALUES ($1, $2, $3, $4, $5, $6)
       ON CONFLICT (username) DO NOTHING
       RETURNING id
-    `, [username, profile.displayName, profile.role, profile.facultyCode, passwordHash]);
+    `, [username, profile.displayName, profile.role, profile.facultyCode, passwordHash, profile.dashboardMask]);
     if (inserted.rowCount === 0) throw new AccountManagementError("Username sudah digunakan.");
     return { message: "Akun dibuat.", password, username };
   }
@@ -86,8 +87,8 @@ async function applyChange(client: PoolClient, actorId: string, change: AccountC
     const { profile } = change;
     await verifyFaculty(client, profile.facultyCode);
     await client.query(`
-      UPDATE dashboard_access.accounts SET display_name = $1, role = $2, faculty_code = $3 WHERE id = $4
-    `, [profile.displayName, profile.role, profile.facultyCode, target.id]);
+      UPDATE dashboard_access.accounts SET display_name = $1, role = $2, faculty_code = $3, dashboard_mask = $4 WHERE id = $5
+    `, [profile.displayName, profile.role, profile.facultyCode, profile.dashboardMask, target.id]);
     return { message: "Perubahan akun disimpan.", leavePage: target.id === actorId && profile.role !== "super_admin" };
   }
 

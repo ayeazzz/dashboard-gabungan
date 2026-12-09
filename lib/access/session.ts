@@ -7,6 +7,7 @@ import { cache } from "react";
 import { databaseConnection } from "../db-connection";
 import { hashPassword, verifyPassword } from "./password.mjs";
 import type { AccountRole } from "./roles";
+import { allDashboards, dashboardHome, type DashboardFlag } from "./dashboard-access";
 
 const cookieName = "unpad_dashboard_session";
 const sessionSeconds = 8 * 60 * 60;
@@ -15,6 +16,9 @@ type Account = {
   id: string;
   role: AccountRole;
   faculty_code: string | null;
+  faculty_label: string | null;
+  display_name: string;
+  dashboard_mask: number;
   must_change_password: boolean;
 };
 
@@ -54,22 +58,25 @@ export const getSession = cache(async () => {
   const hash = await getSessionTokenHash();
   if (!hash) return null;
   const { rows } = await getAccessPool().query<Account>(`
-    SELECT a.id, a.role, a.faculty_code, a.must_change_password
+    SELECT a.id, a.role, a.faculty_code, f.label AS faculty_label, a.display_name, a.dashboard_mask, a.must_change_password
     FROM dashboard_access.sessions s
     JOIN dashboard_access.accounts a ON a.id = s.account_id
+    LEFT JOIN dashboard_access.faculties f ON f.code = a.faculty_code
     WHERE s.token_hash = $1 AND s.expires_at > now() AND a.is_active
   `, [hash]);
   return rows[0] ?? null;
 });
 
-export async function requireDashboardSession() {
+export async function requireDashboardSession(dashboard?: DashboardFlag) {
   const account = await getSession();
   if (!account) redirect("/login");
   if (account.must_change_password) redirect("/ganti-kata-sandi");
   if (account.role === "faculty" && !/^[0-9]{2}$/.test(account.faculty_code ?? "")) {
     throw new Error("Kode fakultas akun tidak valid.");
   }
-  return account;
+  const dashboardMask = account.role === "faculty" ? account.dashboard_mask : allDashboards;
+  if (dashboard !== undefined && (dashboardMask & dashboard) === 0) redirect(dashboardHome(dashboardMask));
+  return { ...account, dashboardMask };
 }
 
 export async function signIn(username: string, password: string) {
@@ -116,7 +123,7 @@ export async function signIn(username: string, password: string) {
   return session;
 }
 
-export async function replaceTemporaryPassword(password: string) {
+export async function replacePassword(password: string, currentPassword?: string) {
   const oldToken = await currentToken();
   if (!oldToken) return "invalid-session";
 
@@ -125,9 +132,12 @@ export async function replaceTemporaryPassword(password: string) {
   const { rows: [account] } = await db.query<{ id: string; password_hash: string }>(`
     SELECT a.id, a.password_hash
     FROM dashboard_access.sessions s JOIN dashboard_access.accounts a ON a.id = s.account_id
-    WHERE s.token_hash = $1 AND s.expires_at > now() AND a.is_active AND a.must_change_password
-  `, [oldHash]);
+    WHERE s.token_hash = $1 AND s.expires_at > now() AND a.is_active AND a.must_change_password = $2
+  `, [oldHash, currentPassword === undefined]);
   if (!account) return "invalid-session";
+  if (currentPassword !== undefined && !(await verifyPassword(currentPassword, account.password_hash))) {
+    return "wrong-password";
+  }
   if (await verifyPassword(password, account.password_hash)) return "same-password";
 
   const token = randomBytes(32).toString("hex");
@@ -137,11 +147,11 @@ export async function replaceTemporaryPassword(password: string) {
     await client.query("BEGIN");
     const updated = await client.query(`
       UPDATE dashboard_access.accounts SET password_hash = $1, must_change_password = false
-      WHERE id = $2 AND is_active AND must_change_password AND password_hash = $3
+      WHERE id = $2 AND is_active AND must_change_password = $5 AND password_hash = $3
         AND EXISTS (
           SELECT 1 FROM dashboard_access.sessions WHERE token_hash = $4 AND account_id = $2 AND expires_at > now()
         )
-    `, [newPasswordHash, account.id, account.password_hash, oldHash]);
+    `, [newPasswordHash, account.id, account.password_hash, oldHash, currentPassword === undefined]);
     if (updated.rowCount === 0) {
       await client.query("ROLLBACK");
       return "invalid-session";

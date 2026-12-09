@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { DashboardFlag } from "@/lib/access/dashboard-access";
 
 export interface NavItem {
   label: string;
   href: string;
+  dashboard?: DashboardFlag;
   description: string;
   icon: (active: boolean) => React.ReactNode;
 }
@@ -14,6 +16,7 @@ const navItems: NavItem[] = [
   {
     label: "Keketatan SMUP",
     href: "/",
+    dashboard: 1,
     description: "Keketatan Seleksi & Historis",
     icon: (active) => (
       <svg
@@ -38,6 +41,7 @@ const navItems: NavItem[] = [
   {
     label: "PMB",
     href: "/pmb",
+    dashboard: 1,
     description: "Tren Harian & Verifikasi Berkas",
     icon: (active) => (
       <svg
@@ -60,6 +64,7 @@ const navItems: NavItem[] = [
   {
     label: "Herregistrasi & KRS",
     href: "/herregistrasi",
+    dashboard: 2,
     description: "Status & Persentase",
     icon: (active) => (
       <svg
@@ -82,6 +87,7 @@ const navItems: NavItem[] = [
   {
     label: "Nilai Mahasiswa",
     href: "/nilai",
+    dashboard: 4,
     description: "Kelengkapan Data Nilai",
     icon: (active) => (
       <svg
@@ -122,6 +128,7 @@ const accountItem: NavItem = {
 
 interface SidebarProps {
   canManageAccounts: boolean;
+  dashboardMask: number;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   isMobileOpen: boolean;
@@ -130,13 +137,15 @@ interface SidebarProps {
 
 export default function Sidebar({
   canManageAccounts,
+  dashboardMask,
   isCollapsed,
   onToggleCollapse,
   isMobileOpen,
   onCloseMobile,
 }: SidebarProps) {
   const pathname = usePathname();
-  const links = canManageAccounts ? [...navItems, accountItem] : navItems;
+  const links = navItems.filter(({ dashboard }) => dashboard !== undefined && (dashboardMask & dashboard) !== 0);
+  if (canManageAccounts) links.push(accountItem);
 
   const navContent = (isMobile = false) => (
     <div className="flex h-full flex-col justify-between p-3 sm:p-4">

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { AccountManagementError, changeAccount, type AccountChange } from "@/lib/access/accounts";
 import { roleLabels, usernamePattern, type AccountRole } from "@/lib/access/roles";
+import { allDashboards, dashboardAccess } from "@/lib/access/dashboard-access";
 
 export type AccountActionState =
   | { error: string }
@@ -39,7 +40,11 @@ function readChange(data: FormData): AccountChange {
   if (role === "faculty" && !/^[0-9]{2}$/.test(facultyCode ?? "")) {
     throw new AccountManagementError("Pilih fakultas untuk akun ini.");
   }
-  const profile = { displayName, role: role as AccountRole, facultyCode };
+  const selected = data.getAll("dashboard");
+  const dashboardMask = role === "faculty"
+    ? dashboardAccess.reduce((mask, { flag }) => selected.includes(String(flag)) ? mask | flag : mask, 0)
+    : allDashboards;
+  const profile = { displayName, role: role as AccountRole, facultyCode, dashboardMask };
   if (kind === "update") return { kind, id, profile };
 
   const username = textField(data, "username").toLowerCase();

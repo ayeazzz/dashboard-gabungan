@@ -1,24 +1,53 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/access-actions";
+import SiteHeader from "./SiteHeader";
 
 interface NavbarProps {
+  profileName: string;
   onToggleMobileSidebar?: () => void;
   onToggleDesktopSidebar?: () => void;
 }
 
 export default function Navbar({
+  profileName,
   onToggleMobileSidebar,
   onToggleDesktopSidebar,
 }: NavbarProps) {
-  return (
-    <header className="sticky top-0 z-40 bg-glass backdrop-blur-[16.291px] border-b border-border/60">
-      {/* Baris utilitas kuning khas Unpad */}
-      <div className="h-2 sm:h-2.5 bg-primary" />
+  const [profileMenu, setProfileMenu] = useState<"hover" | "click" | null>(null);
+  const profileContainer = useRef<HTMLDivElement>(null);
+  const profileButton = useRef<HTMLButtonElement>(null);
+  const profileOpen = profileMenu !== null;
 
-      <div className="flex h-14 sm:h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
+  useEffect(() => {
+    if (!profileOpen) return;
+
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (event.target instanceof Node && !profileContainer.current?.contains(event.target)) {
+        setProfileMenu(null);
+      }
+    }
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setProfileMenu(null);
+      if (profileContainer.current?.contains(document.activeElement)) profileButton.current?.focus();
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [profileOpen]);
+
+  return (
+    <SiteHeader
+      dashboardNavigation={
+        <>
           {/* Tombol Hamburger di Mobile */}
           <button
             type="button"
@@ -56,31 +85,49 @@ export default function Navbar({
             </svg>
           </button>
 
-          {/* Logo Unpad Duo */}
-          <Link href="/" aria-label="Beranda" className="flex items-center shrink-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo-unpad-duo.svg"
-              alt="Logo Universitas Padjadjaran"
-              width={220}
-              height={55}
-              className="h-7 w-auto sm:h-9"
-            />
-          </Link>
-        </div>
-
-        {/* Kanan Navbar: Label Portal Ringkas (tanpa tombol navigasi polos) */}
-        <div className="flex items-center gap-2">
-          <span className="hidden sm:inline-block rounded-full bg-primary-subtle px-3 py-1 text-xs font-semibold text-ink border border-primary/40">
-            Portal Analitik Akademik
-          </span>
-          <form action={logoutAction}>
-            <button type="submit" className="rounded-lg border border-border px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-alt">
-              Keluar
+        </>
+      }
+      profile={
+          <div
+            ref={profileContainer}
+            className="relative"
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setProfileMenu((current) => current ?? "hover");
+            }}
+            onPointerLeave={() => setProfileMenu((current) => current === "hover" ? null : current)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setProfileMenu(null);
+            }}
+          >
+            <button
+              ref={profileButton}
+              type="button"
+              aria-label="Menu profil"
+              aria-controls="profile-menu"
+              aria-expanded={profileOpen}
+              onClick={() => setProfileMenu((current) => current === "click" ? null : "click")}
+              className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-ink hover:bg-surface-alt aria-expanded:bg-primary-subtle"
+            >
+              <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <circle cx="12" cy="8" r="3.5" />
+                <path strokeLinecap="round" d="M5 20v-1a7 7 0 0 1 14 0v1" />
+              </svg>
             </button>
-          </form>
-        </div>
-      </div>
-    </header>
+            <div id="profile-menu" hidden={!profileOpen} className="absolute right-0 top-full w-72 max-w-[calc(100vw-2rem)] pt-2">
+              <div className="rounded-lg border border-border bg-surface p-1 shadow-card">
+                <div className="border-b border-border px-3 py-2 text-sm font-semibold wrap-anywhere">{profileName}</div>
+                <Link href="/profil" className="block rounded-md px-3 py-2 text-sm hover:bg-surface-alt" onClick={() => setProfileMenu(null)}>
+                  Ganti kata sandi
+                </Link>
+                <form action={logoutAction}>
+                  <button type="submit" className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-surface-alt">
+                    Keluar
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+      }
+    />
   );
 }

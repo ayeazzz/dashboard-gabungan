@@ -25,7 +25,7 @@ export default async function HalamanSmup({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const account = await requireDashboardSession();
+  const account = await requireDashboardSession(1);
   const scope = await resolveFacultyScope(pool, account.role === "faculty" ? account.faculty_code : null);
   const filters = parseFilters(await searchParams);
   const options = await getFilterOptions(scope);

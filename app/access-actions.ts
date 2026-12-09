@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { endSession, replaceTemporaryPassword, signIn } from "@/lib/access/session";
+import { endSession, replacePassword, signIn } from "@/lib/access/session";
 import { usernamePattern } from "@/lib/access/roles";
 
 const invalidCredentials = "Username atau kata sandi salah, atau batas percobaan tercapai.";
@@ -26,21 +26,35 @@ export async function loginAction(_: string | null, data: FormData) {
   redirect(session.must_change_password ? "/ganti-kata-sandi" : "/");
 }
 
-export async function changePasswordAction(_: string | null, data: FormData) {
+async function changePassword(data: FormData, fromProfile: boolean) {
   const password = data.get("password");
   if (typeof password !== "string" || password.length < 12 || password.length > 128) {
     return "Gunakan 12 hingga 128 karakter.";
   }
   if (password !== data.get("confirmation")) return "Konfirmasi kata sandi tidak cocok.";
+  const current = data.get("currentPassword");
+  if (fromProfile && (typeof current !== "string" || current.length === 0 || current.length > 128)) {
+    return "Isi kata sandi saat ini.";
+  }
 
   let result;
   try {
-    result = await replaceTemporaryPassword(password);
+    result = await replacePassword(password, fromProfile ? current as string : undefined);
   } catch {
     return unavailable;
   }
-  if (result === "same-password") return "Gunakan kata sandi yang berbeda dari kata sandi sementara.";
-  redirect(result === "changed" ? "/" : "/login");
+  if (result === "wrong-password") return "Kata sandi saat ini salah.";
+  if (result === "same-password") return "Gunakan kata sandi baru yang berbeda.";
+  if (result === "changed") redirect(fromProfile ? "/profil?kataSandi=diubah" : "/");
+  redirect("/login");
+}
+
+export async function changePasswordAction(_: string | null, data: FormData) {
+  return changePassword(data, false);
+}
+
+export async function changeOwnPasswordAction(_: string | null, data: FormData) {
+  return changePassword(data, true);
 }
 
 export async function logoutAction() {

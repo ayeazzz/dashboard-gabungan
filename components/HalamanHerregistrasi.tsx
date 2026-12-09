@@ -43,7 +43,7 @@ export default async function HalamanHerregistrasi({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const account = await requireDashboardSession();
+  const account = await requireDashboardSession(2);
   const scope = await resolveFacultyScope(getHerregPool(), account.role === "faculty" ? account.faculty_code : null);
   const filters = parseFiltersHerregistrasi(await searchParams);
   const options = await getFilterOptionsHerregistrasi(scope);

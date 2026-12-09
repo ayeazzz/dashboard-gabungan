@@ -8,9 +8,13 @@ import Footer from "./Footer";
 export default function DashboardLayout({
   children,
   canManageAccounts,
+  dashboardMask,
+  profileName,
 }: {
   children: React.ReactNode;
   canManageAccounts: boolean;
+  dashboardMask: number;
+  profileName: string;
 }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -18,6 +22,7 @@ export default function DashboardLayout({
   return (
     <div className="flex min-h-screen flex-col bg-surface-alt">
       <Navbar
+        profileName={profileName}
         onToggleMobileSidebar={() => setIsMobileOpen((prev) => !prev)}
         onToggleDesktopSidebar={() => setIsCollapsed((prev) => !prev)}
       />
@@ -25,6 +30,7 @@ export default function DashboardLayout({
       <div className="flex flex-1 min-w-0">
         <Sidebar
           canManageAccounts={canManageAccounts}
+          dashboardMask={dashboardMask}
           isCollapsed={isCollapsed}
           onToggleCollapse={() => setIsCollapsed((prev) => !prev)}
           isMobileOpen={isMobileOpen}
