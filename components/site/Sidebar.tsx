@@ -1,8 +1,25 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+import { LoadingPopup } from "@/components/dashboard/LoadingPopup";
 import type { DashboardFlag } from "@/lib/access/dashboard-access";
+
+function SidebarLinkPending({ showInlineSpinner, label }: { showInlineSpinner: boolean; label: string }) {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <>
+      {showInlineSpinner && (
+        <span
+          aria-hidden="true"
+          className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-primary-light border-t-primary-accent"
+        />
+      )}
+      <LoadingPopup visible message={`Memuat ${label}…`} />
+    </>
+  );
+}
 
 export interface NavItem {
   label: string;
@@ -195,6 +212,9 @@ export default function Sidebar({
                 )}
                 {active && (!isCollapsed || isMobile) && (
                   <span className="size-2 shrink-0 rounded-full bg-ink" />
+                )}
+                {!active && (
+                  <SidebarLinkPending showInlineSpinner={!isCollapsed || isMobile} label={item.label} />
                 )}
               </Link>
             );

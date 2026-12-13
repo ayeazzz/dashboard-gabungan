@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LoadingPopup } from "./LoadingPopup";
 
 // Cell styling: text-left/text-right ditentukan secara eksplisit di tiap kolom.
 export const cellTh =
@@ -156,6 +157,7 @@ export function LoadingShell() {
         ))}
       </div>
       <div className="h-72 animate-pulse rounded-panel bg-surface" />
+      <LoadingPopup visible message="Memuat data dashboard…" />
     </div>
   );
 }

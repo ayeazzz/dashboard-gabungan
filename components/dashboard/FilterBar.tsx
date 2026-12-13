@@ -1,7 +1,9 @@
 "use client";
 
+import { useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
+import { LoadingPopup } from "@/components/dashboard/LoadingPopup";
 import { SEMUA, toQuery } from "@/lib/dashboard/format";
 import type { FilterOptions, Filters } from "@/lib/dashboard/types";
 
@@ -11,6 +13,7 @@ const selectCls =
 export function FilterBar({ filters, options, facultyLocked }: { filters: Filters; options: FilterOptions; facultyLocked: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
+  const [isPending, startTransition] = useTransition();
 
   // Opsi dropdown dinamis berdasarkan pilihan Jenjang dan Fakultas saat ini
   const jalurOptions = filters.jenjang
@@ -64,11 +67,15 @@ export function FilterBar({ filters, options, facultyLocked }: { filters: Filter
     }
 
     if (facultyLocked) next.fakultas = "";
-    router.replace(pathname + toQuery(next), { scroll: false });
+    startTransition(() => {
+      router.replace(pathname + toQuery(next), { scroll: false });
+    });
   };
 
   const resetAll = () => {
-    router.replace(pathname, { scroll: false });
+    startTransition(() => {
+      router.replace(pathname, { scroll: false });
+    });
   };
 
   const hasActiveFilters = Boolean(
@@ -113,17 +120,29 @@ export function FilterBar({ filters, options, facultyLocked }: { filters: Filter
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs text-ink-muted">
-        
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={resetAll}
-            className="rounded-md border border-primary/40 bg-primary-subtle px-2 py-1 text-[11px] font-semibold text-ink hover:bg-primary transition-colors"
-          >
-            ↺ Reset Semua Filter
-          </button>
+        <div className="flex items-center gap-2">
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetAll}
+              disabled={isPending}
+              className="rounded-md border border-primary/40 bg-primary-subtle px-2 py-1 text-[11px] font-semibold text-ink hover:bg-primary transition-colors disabled:opacity-60"
+            >
+              ↺ Reset Semua Filter
+            </button>
+          )}
+        </div>
+        {isPending && (
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+            <span
+              aria-hidden="true"
+              className="size-3 animate-spin rounded-full border-2 border-primary-light border-t-primary-accent"
+            />
+            Memuat data…
+          </span>
         )}
       </div>
+      <LoadingPopup visible={isPending} message="Memuat data filter…" />
     </div>
   );
 }
