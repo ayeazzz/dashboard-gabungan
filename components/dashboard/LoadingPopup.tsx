@@ -14,16 +14,16 @@ export function LoadingPopup({
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center sm:inset-x-auto sm:right-5 sm:bottom-5 sm:justify-end"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/20 px-4 backdrop-blur-[1px]"
     >
-      <div className="pointer-events-auto flex items-center gap-3 rounded-card border border-primary/60 bg-surface/95 px-4 py-3 shadow-lg backdrop-blur-sm">
+      <div className="flex flex-col items-center gap-3 rounded-panel border border-primary/60 bg-surface px-7 py-5 text-center shadow-xl">
         <span
           aria-hidden="true"
-          className="size-5 shrink-0 animate-spin rounded-full border-2 border-primary-light border-t-primary-accent"
+          className="size-8 animate-spin rounded-full border-[3px] border-primary-light border-t-primary-accent"
         />
-        <div className="min-w-0">
-          <p className="text-xs sm:text-sm font-semibold text-ink leading-tight">{message}</p>
-          <p className="text-[11px] text-ink-muted leading-tight mt-0.5">{detail}</p>
+        <div>
+          <p className="text-sm sm:text-base font-bold text-ink leading-snug">{message}</p>
+          <p className="mt-0.5 text-xs text-ink-muted leading-snug">{detail}</p>
         </div>
       </div>
     </div>
