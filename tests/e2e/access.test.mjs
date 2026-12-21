@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { newPassword, startLocalAccessTest } from "./access-local.mjs";
 
@@ -342,5 +343,63 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
     assert.equal(rows.length, 1);
     const survivingTab = rows[0].username === "superadmin" ? page : other;
     await survivingTab.getByRole("alert").getByText("Minimal harus ada satu Super Admin aktif.").waitFor();
+  });
+
+  await t.test("Kerja Sama migration preserves totals and exposes valid filters in SMUP and PMB", async () => {
+    const sql = await readFile(new URL("../../db/migrations/smup_add_jalur_kerja_sama.sql", import.meta.url), "utf8");
+    await db.exec(`
+      INSERT INTO jenjang (id, nama) VALUES
+        (2, 'Sarjana Terapan'), (3, 'Magister'), (4, 'Doktor'), (5, 'Spesialis');
+      INSERT INTO jalur_masuk (id, nama) VALUES (4, 'Berbasis Project'), (8, 'Reguler');
+      INSERT INTO program_studi (id, nama_prodi, jenjang_id, fakultas_id, label) VALUES
+        (119, 'Keperawatan', 3, 5, 'Keperawatan (Magister)');
+      INSERT INTO daya_tampung (prodi_id, tahun, daya_tampung) VALUES (119, 2025, 30);
+      INSERT INTO pendaftaran
+        (no_pendaftaran, tahun_masuk, jenjang_id, jalur_id, fakultas_id, prodi_id, jalur_detail, sumber)
+      VALUES
+        (101, 2025, 3, 8, 5, 119, ' S2 Kerja Sama ', 'pasca_asli'),
+        (102, 2025, 3, 4, 5, 119, 's2 kerja sama', 'pasca_asli'),
+        (103, 2025, 4, 8, 2, NULL, 'S3 Kerja Sama', 'pasca_asli'),
+        (104, 2025, 3, 8, 5, 119, 'Fast Track S1 ke S2', 'pasca_asli'),
+        (105, 2025, 4, 8, 2, NULL, 'Fast Track S2 ke S3', 'pasca_asli'),
+        (106, 2025, 3, 8, 5, 119, 'Beasiswa Unggulan Pascasarjana Padjadjaran (Padjadjaran Excellence Fastrack Scholarship)', 'pasca_asli'),
+        (107, 2025, 4, 8, 2, NULL, 'S2 Kerja Sama', 'pasca_asli');
+    `);
+
+    const other = await openPage();
+    try {
+      await signIn(other, "admin", changedPasswords.admin);
+      await expectKpi(other, "Jumlah Pendaftar", 13);
+      await expectKpi(other, "Total Daya Tampung", 49);
+
+      await db.exec(sql);
+      await db.exec(sql);
+      const { rows: registrations } = await db.query(
+        "SELECT jalur_id FROM pendaftaran WHERE no_pendaftaran BETWEEN 101 AND 107 ORDER BY no_pendaftaran",
+      );
+      assert.deepEqual(registrations.map(({ jalur_id }) => jalur_id), [19, 19, 20, 8, 8, 8, 8]);
+      const { rows: masters } = await db.query("SELECT id FROM jalur_masuk WHERE id > 8 ORDER BY id");
+      assert.deepEqual(masters.map(({ id }) => id), [18, 19, 20, 24, 37, 50, 54, 63, 74]);
+
+      await other.goto("/");
+      await expectKpi(other, "Jumlah Pendaftar", 13);
+      await expectKpi(other, "Total Daya Tampung", 49);
+      for (const { path, kpi } of dashboards.slice(0, 2)) {
+        await other.goto(`${path}?jenjang=Magister`);
+        const filter = other.locator("label").filter({
+          has: other.getByText("JALUR MASUK", { exact: true }),
+        }).locator("select");
+        await filter.waitFor();
+        assert.deepEqual(await filter.locator("option").allTextContents(), [
+          "Semua", "Berbasis Project", "Reguler", "S2 Kerja Sama",
+        ]);
+        await filter.selectOption("S2 Kerja Sama");
+        await other.waitForURL((url) => url.searchParams.get("jalur") === "S2 Kerja Sama");
+        await expectKpi(other, kpi, 2);
+        if (path === "/") await expectKpi(other, "Total Daya Tampung", 0);
+      }
+    } finally {
+      await other.context().close();
+    }
   });
 });

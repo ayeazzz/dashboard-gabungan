@@ -1,7 +1,7 @@
 // Satu-satunya tempat angka dashboard dihitung. Komponen tidak menghitung apa pun.
 // Semantik mengikuti sheet `Calc` / `Calc_Prodi` di workbook acuan.
 import { pool } from "./db";
-import { VALID_PAIRS_SQL } from "./master";
+import { JALUR_KERJA_SAMA, VALID_PAIRS_SQL } from "./master";
 import { dashboardQuery, type FacultyScope } from "./faculty-scope";
 import type {
   FilterOptions,
@@ -70,6 +70,8 @@ base AS (
 // Daya tampung efektif: pakai rincian per jalur bila ada, kalau tidak pakai kuota tahunan.
 // Jalur yang tidak valid untuk jenjang tertentu (misal SNBP untuk Magister) menghasilkan daya tampung 0.
 // Validitas memakai aturan master (lib/dashboard/master.ts), bukan data pendaftaran.
+// Kerja Sama memerlukan kuota per jalur agar rasio tidak memakai kuota tahunan prodi.
+const JALUR_KERJA_SAMA_SQL = JALUR_KERJA_SAMA.map((jalur) => `'${jalur}'`).join(", ");
 const dtCte = `
 valid_jalur AS (
   SELECT j.id AS jenjang_id, jm.id AS jalur_id
@@ -83,6 +85,8 @@ dt_eff AS (
              coalesce(jt.total, dt.daya_tampung)
            WHEN dtj.daya_tampung IS NOT NULL THEN
              dtj.daya_tampung
+           WHEN (f.v->>'jalur') IN (${JALUR_KERJA_SAMA_SQL}) THEN
+             0
            WHEN jt.total IS NOT NULL THEN
              0
            WHEN vj.jalur_id IS NOT NULL THEN

@@ -1,12 +1,22 @@
 // Aturan master: jalur masuk yang sah untuk tiap jenjang.
 // Dipakai bersama oleh opsi dropdown, query SQL, dan data mock supaya tidak ada
 // kombinasi tidak valid (mis. SNBP untuk Magister) yang ikut terhitung.
+const JALUR_KERJA_SAMA_BY_JENJANG = {
+  Sarjana: ["S1 Kerja Sama", "S1 Nilai UTBK (Kerja Sama)", "S1 Ujian SMUP (Kerja Sama)"],
+  "Sarjana Terapan": ["D4 Kerja Sama", "D4 Nilai UTBK (Kerja Sama)", "D4 Ujian SMUP (Kerja Sama)"],
+  Magister: ["S2 Kerja Sama"],
+  Doktor: ["S3 Kerja Sama"],
+  Spesialis: ["Spesialis Kerjasama"],
+};
+
+export const JALUR_KERJA_SAMA = Object.values(JALUR_KERJA_SAMA_BY_JENJANG).flat();
+
 export const JALUR_BY_JENJANG: Record<string, string[]> = {
-  Sarjana: ["Mandiri", "SNBP", "SNBT"],
-  "Sarjana Terapan": ["Mandiri", "SNBP", "SNBT"],
-  Magister: ["Berbasis Project", "Double Degree", "RPL", "Reguler"],
-  Doktor: ["Berbasis Project", "Reguler"],
-  Spesialis: ["Berbasis Project", "Reguler"],
+  Sarjana: ["Mandiri", "SNBP", "SNBT", ...JALUR_KERJA_SAMA_BY_JENJANG.Sarjana],
+  "Sarjana Terapan": ["Mandiri", "SNBP", "SNBT", ...JALUR_KERJA_SAMA_BY_JENJANG["Sarjana Terapan"]],
+  Magister: ["Berbasis Project", "Double Degree", "RPL", "Reguler", ...JALUR_KERJA_SAMA_BY_JENJANG.Magister],
+  Doktor: ["Berbasis Project", "Reguler", ...JALUR_KERJA_SAMA_BY_JENJANG.Doktor],
+  Spesialis: ["Berbasis Project", "Reguler", ...JALUR_KERJA_SAMA_BY_JENJANG.Spesialis],
   Subspesialis: ["Berbasis Project", "Reguler"],
   Profesi: ["Berbasis Project", "Internal", "Reguler"],
 };
