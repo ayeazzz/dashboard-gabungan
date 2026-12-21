@@ -345,8 +345,9 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
     await survivingTab.getByRole("alert").getByText("Minimal harus ada satu Super Admin aktif.").waitFor();
   });
 
-  await t.test("Kerja Sama migration preserves totals and exposes valid filters in SMUP and PMB", async () => {
+  await t.test("Kerja Sama and Fast Track preserve totals and expose valid filters in SMUP and PMB", async () => {
     const sql = await readFile(new URL("../../db/migrations/smup_add_jalur_kerja_sama.sql", import.meta.url), "utf8");
+    const fastTrackSql = await readFile(new URL("../../db/migrations/smup_add_jalur_fast_track.sql", import.meta.url), "utf8");
     await db.exec(`
       INSERT INTO jenjang (id, nama) VALUES
         (2, 'Sarjana Terapan'), (3, 'Magister'), (4, 'Doktor'), (5, 'Spesialis');
@@ -384,11 +385,11 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
       await other.goto("/");
       await expectKpi(other, "Jumlah Pendaftar", 13);
       await expectKpi(other, "Total Daya Tampung", 49);
+      const filter = other.locator("label").filter({
+        has: other.getByText("JALUR MASUK", { exact: true }),
+      }).locator("select");
       for (const { path, kpi } of dashboards.slice(0, 2)) {
         await other.goto(`${path}?jenjang=Magister`);
-        const filter = other.locator("label").filter({
-          has: other.getByText("JALUR MASUK", { exact: true }),
-        }).locator("select");
         await filter.waitFor();
         assert.deepEqual(await filter.locator("option").allTextContents(), [
           "Semua", "Berbasis Project", "Reguler", "S2 Kerja Sama",
@@ -397,6 +398,33 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
         await other.waitForURL((url) => url.searchParams.get("jalur") === "S2 Kerja Sama");
         await expectKpi(other, kpi, 2);
         if (path === "/") await expectKpi(other, "Total Daya Tampung", 0);
+      }
+
+      await db.exec(fastTrackSql);
+      await db.exec(fastTrackSql);
+      const { rows: afterFastTrack } = await db.query(
+        "SELECT jalur_id FROM pendaftaran WHERE no_pendaftaran BETWEEN 101 AND 107 ORDER BY no_pendaftaran",
+      );
+      assert.deepEqual(afterFastTrack.map(({ jalur_id }) => jalur_id), [19, 19, 20, 93, 15, 8, 8]);
+      await other.goto("/");
+      await expectKpi(other, "Jumlah Pendaftar", 13);
+      await expectKpi(other, "Total Daya Tampung", 49);
+
+      for (const { path, kpi } of dashboards.slice(0, 2)) {
+        for (const [jenjang, jalur, wrongJalur] of [
+          ["Magister", "Fast Track S1 ke S2", "Fast Track S2 ke S3"],
+          ["Doktor", "Fast Track S2 ke S3", "Fast Track S1 ke S2"],
+        ]) {
+          await other.goto(`${path}?jenjang=${jenjang}`);
+          await filter.waitFor();
+          const options = await filter.locator("option").allTextContents();
+          assert.ok(options.includes(jalur));
+          assert.ok(!options.includes(wrongJalur));
+          await filter.selectOption(jalur);
+          await other.waitForURL((url) => url.searchParams.get("jalur") === jalur);
+          await expectKpi(other, kpi, 1);
+          if (path === "/") await expectKpi(other, "Total Daya Tampung", 0);
+        }
       }
     } finally {
       await other.context().close();

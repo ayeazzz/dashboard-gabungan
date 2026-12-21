@@ -9,13 +9,29 @@ const JALUR_KERJA_SAMA_BY_JENJANG = {
   Spesialis: ["Spesialis Kerjasama"],
 };
 
-export const JALUR_KERJA_SAMA = Object.values(JALUR_KERJA_SAMA_BY_JENJANG).flat();
+const JALUR_FAST_TRACK_BY_JENJANG = {
+  Magister: "Fast Track S1 ke S2",
+  Doktor: "Fast Track S2 ke S3",
+};
+
+export const JALUR_DENGAN_KUOTA_KHUSUS = [
+  ...Object.values(JALUR_KERJA_SAMA_BY_JENJANG).flat(),
+  ...Object.values(JALUR_FAST_TRACK_BY_JENJANG),
+];
 
 export const JALUR_BY_JENJANG: Record<string, string[]> = {
   Sarjana: ["Mandiri", "SNBP", "SNBT", ...JALUR_KERJA_SAMA_BY_JENJANG.Sarjana],
   "Sarjana Terapan": ["Mandiri", "SNBP", "SNBT", ...JALUR_KERJA_SAMA_BY_JENJANG["Sarjana Terapan"]],
-  Magister: ["Berbasis Project", "Double Degree", "RPL", "Reguler", ...JALUR_KERJA_SAMA_BY_JENJANG.Magister],
-  Doktor: ["Berbasis Project", "Reguler", ...JALUR_KERJA_SAMA_BY_JENJANG.Doktor],
+  Magister: [
+    "Berbasis Project", "Double Degree", "RPL", "Reguler",
+    ...JALUR_KERJA_SAMA_BY_JENJANG.Magister,
+    JALUR_FAST_TRACK_BY_JENJANG.Magister,
+  ],
+  Doktor: [
+    "Berbasis Project", "Reguler",
+    ...JALUR_KERJA_SAMA_BY_JENJANG.Doktor,
+    JALUR_FAST_TRACK_BY_JENJANG.Doktor,
+  ],
   Spesialis: ["Berbasis Project", "Reguler", ...JALUR_KERJA_SAMA_BY_JENJANG.Spesialis],
   Subspesialis: ["Berbasis Project", "Reguler"],
   Profesi: ["Berbasis Project", "Internal", "Reguler"],
