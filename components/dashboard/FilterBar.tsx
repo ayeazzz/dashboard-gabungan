@@ -105,16 +105,16 @@ export function FilterBar({ filters, options, facultyLocked }: { filters: Filter
                 onChange={(e) => change(f.key, e.target.value)}
                 className={selectCls}
               >
-                {!locked && <option value="">{SEMUA}</option>}
+                {!locked && <option value="" className="text-ink">{SEMUA}</option>}
                 {(locked ? [filters.fakultas] : f.partitioned.matching).map((o) => (
-                  <option key={o} value={o}>
+                  <option key={o} value={o} className="text-ink">
                     {o}
                   </option>
                 ))}
                 {!locked && f.partitioned.other.length > 0 && (
-                  <optgroup label="Opsi lain (reset filter terkait)">
+                  <optgroup label="Pilihan lainnya (menyesuaikan filter)" className="text-ink-muted">
                     {f.partitioned.other.map((o) => (
-                      <option key={o} value={o}>
+                      <option key={o} value={o} className="text-gray-400">
                         {o}
                       </option>
                     ))}

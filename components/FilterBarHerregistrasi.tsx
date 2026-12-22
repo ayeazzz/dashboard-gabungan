@@ -106,14 +106,14 @@ export default function FilterBarHerregistrasi({
             onChange={(e) => change("jenjang", e.target.value)}
             className={selectCls}
           >
-            <option value="">{SEMUA}</option>
+            <option value="" className="text-ink">{SEMUA}</option>
             {bidirectional.jenjang.matching.map((o) => (
-              <option key={o} value={o}>{o}</option>
+              <option key={o} value={o} className="text-ink">{o}</option>
             ))}
             {bidirectional.jenjang.other.length > 0 && (
-              <optgroup label="Opsi lain (reset filter terkait)">
+              <optgroup label="Pilihan lainnya (menyesuaikan filter)" className="text-ink-muted">
                 {bidirectional.jenjang.other.map((o) => (
-                  <option key={o} value={o}>{o}</option>
+                  <option key={o} value={o} className="text-gray-400">{o}</option>
                 ))}
               </optgroup>
             )}
@@ -129,14 +129,14 @@ export default function FilterBarHerregistrasi({
             onChange={(e) => change("fakultas", e.target.value)}
             className={selectCls}
           >
-            {!facultyLocked && <option value="">{SEMUA}</option>}
+            {!facultyLocked && <option value="" className="text-ink">{SEMUA}</option>}
             {(facultyLocked ? [filters.fakultas] : bidirectional.fakultas.matching).map((o) => (
-              <option key={o} value={o}>{o}</option>
+              <option key={o} value={o} className="text-ink">{o}</option>
             ))}
             {!facultyLocked && bidirectional.fakultas.other.length > 0 && (
-              <optgroup label="Opsi lain (reset filter terkait)">
+              <optgroup label="Pilihan lainnya (menyesuaikan filter)" className="text-ink-muted">
                 {bidirectional.fakultas.other.map((o) => (
-                  <option key={o} value={o}>{o}</option>
+                  <option key={o} value={o} className="text-gray-400">{o}</option>
                 ))}
               </optgroup>
             )}
@@ -151,14 +151,14 @@ export default function FilterBarHerregistrasi({
             onChange={(e) => change("prodi", e.target.value)}
             className={selectCls}
           >
-            <option value="">{SEMUA}</option>
+            <option value="" className="text-ink">{SEMUA}</option>
             {bidirectional.prodi.matching.map((o) => (
-              <option key={o} value={o}>{o}</option>
+              <option key={o} value={o} className="text-ink">{o}</option>
             ))}
             {bidirectional.prodi.other.length > 0 && (
-              <optgroup label="Opsi lain (reset filter terkait)">
+              <optgroup label="Pilihan lainnya (menyesuaikan filter)" className="text-ink-muted">
                 {bidirectional.prodi.other.map((o) => (
-                  <option key={o} value={o}>{o}</option>
+                  <option key={o} value={o} className="text-gray-400">{o}</option>
                 ))}
               </optgroup>
             )}
