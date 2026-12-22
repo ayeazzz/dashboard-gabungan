@@ -43,12 +43,19 @@ export default async function HalamanNilai({
   const account = await requireDashboardSession(4);
   const scope = await resolveFacultyScope(getNilaiPool(), account.role === "faculty" ? account.faculty_code : null);
   const filters = parseFiltersNilai(await searchParams);
-  const options = await getFilterOptionsNilai(scope);
-  if (scope) {
-    filters.fakultas = scope.label;
+  if (scope) filters.fakultas = scope.label;
+  let options;
+  let data;
+  if (scope && filters.prodi) {
+    options = await getFilterOptionsNilai(scope);
     if (!options.prodi.includes(filters.prodi)) filters.prodi = "";
+    data = await getNilaiData(filters, scope);
+  } else {
+    [options, data] = await Promise.all([
+      getFilterOptionsNilai(scope),
+      getNilaiData(filters, scope),
+    ]);
   }
-  const data = await getNilaiData(filters, scope);
 
   const k = data.kpi;
 

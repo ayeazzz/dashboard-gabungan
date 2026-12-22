@@ -27,12 +27,16 @@ export default async function HalamanPmb({
   const account = await requireDashboardSession(1);
   const scope = await resolveFacultyScope(pool, account.role === "faculty" ? account.faculty_code : null);
   const filters = parseFilters(await searchParams);
-  const options = await getFilterOptions(scope);
-  if (scope) {
-    filters.fakultas = scope.label;
+  if (scope) filters.fakultas = scope.label;
+  let options;
+  let data;
+  if (scope && filters.prodi) {
+    options = await getFilterOptions(scope);
     if (!options.prodi.includes(filters.prodi)) filters.prodi = "";
+    data = await getPmbData(filters, scope);
+  } else {
+    [options, data] = await Promise.all([getFilterOptions(scope), getPmbData(filters, scope)]);
   }
-  const data = await getPmbData(filters, scope);
 
   const k = data.kpi;
   const totalBerstatus = k.menunggu + k.terverifikasi + k.ditolak;

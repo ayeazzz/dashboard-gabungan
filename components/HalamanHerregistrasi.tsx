@@ -48,12 +48,19 @@ export default async function HalamanHerregistrasi({
   const account = await requireDashboardSession(2);
   const scope = await resolveFacultyScope(getHerregPool(), account.role === "faculty" ? account.faculty_code : null);
   const filters = parseFiltersHerregistrasi(await searchParams);
-  const options = await getFilterOptionsHerregistrasi(scope);
-  if (scope) {
-    filters.fakultas = scope.label;
+  if (scope) filters.fakultas = scope.label;
+  let options;
+  let data;
+  if (scope && filters.prodi) {
+    options = await getFilterOptionsHerregistrasi(scope);
     if (!options.prodi.includes(filters.prodi)) filters.prodi = "";
+    data = await getHerregistrasiData(filters, scope);
+  } else {
+    [options, data] = await Promise.all([
+      getFilterOptionsHerregistrasi(scope),
+      getHerregistrasiData(filters, scope),
+    ]);
   }
-  const data = await getHerregistrasiData(filters, scope);
 
   const { kpi } = data;
 
