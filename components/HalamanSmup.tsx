@@ -6,6 +6,7 @@ import { BarList, GroupedBars, Legend } from "@/components/dashboard/charts";
 import { DonutPanel } from "@/components/dashboard/DonutPanel";
 import { KET_SMUP } from "@/lib/dashboard/keterangan";
 import {
+  AdmissionDemoNotice,
   DashboardEmpty,
   KpiCard,
   PageHeader,
@@ -47,6 +48,7 @@ export default async function HalamanSmup({
           note={`Snapshot data · tahun acuan ${k.tahunAcuan ?? "-"}`}
         />
 
+        {options.hasDummyAdmissions && <AdmissionDemoNotice />}
         <FilterBar filters={filters} options={options} facultyLocked={scope !== null} />
         {(k.pendaftar === 0) && <DashboardEmpty />}
 

@@ -67,7 +67,8 @@ base AS (
     AND ((f.v->>'mode') <> 'dedup' OR p.dup_keep = 1)
 )`;
 
-// Daya tampung efektif: pakai rincian per jalur bila ada, kalau tidak pakai kuota tahunan.
+// Daya tampung efektif: pakai rincian jalur umum bila ada, atau kuota tahunan.
+// Kuota khusus Kerja Sama dan Fast Track hanya berlaku pada filter jalurnya.
 // Jalur yang tidak valid untuk jenjang tertentu (misal SNBP untuk Magister) menghasilkan daya tampung 0.
 // Validitas memakai aturan master (lib/dashboard/master.ts), bukan data pendaftaran.
 // Kerja Sama dan Fast Track memerlukan kuota per jalur untuk menghitung rasio.
@@ -98,8 +99,13 @@ dt_eff AS (
   JOIN jenjang j ON j.id = ps.jenjang_id
   JOIN fakultas fa ON fa.id = ps.fakultas_id
   CROSS JOIN f
-  LEFT JOIN (SELECT prodi_id, tahun, sum(daya_tampung)::int AS total
-             FROM daya_tampung_jalur GROUP BY prodi_id, tahun) jt
+  LEFT JOIN (
+    SELECT d.prodi_id, d.tahun, sum(d.daya_tampung)::int AS total
+    FROM daya_tampung_jalur d
+    JOIN jalur_masuk jm ON jm.id = d.jalur_id
+    WHERE jm.nama NOT IN (${JALUR_DENGAN_KUOTA_KHUSUS_SQL})
+    GROUP BY d.prodi_id, d.tahun
+  ) jt
     ON jt.prodi_id = dt.prodi_id AND jt.tahun = dt.tahun
   LEFT JOIN daya_tampung_jalur dtj
     ON dtj.prodi_id = dt.prodi_id AND dtj.tahun = dt.tahun
@@ -115,8 +121,10 @@ dt_eff AS (
 
 export async function getFilterOptions(scope: FacultyScope): Promise<FilterOptions> {
   const query = dashboardQuery(pool, "pendaftaran", scope);
+  // Penanda simulasi berlaku untuk seluruh dashboard, termasuk akun fakultas.
   const { rows } = await query(`
     SELECT json_build_object(
+      'hasDummyAdmissions', EXISTS (SELECT 1 FROM public.pendaftaran WHERE sumber = 'jalur_demo'),
       'jenjang',  (SELECT coalesce(json_agg(nama ORDER BY id), '[]'::json) FROM jenjang),
       'jalur',    (SELECT coalesce(json_agg(nama ORDER BY id), '[]'::json) FROM jalur_masuk),
       'fakultas', (SELECT coalesce(json_agg(nama_lengkap ORDER BY id), '[]'::json) FROM fakultas),

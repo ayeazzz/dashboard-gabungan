@@ -345,7 +345,7 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
     await survivingTab.getByRole("alert").getByText("Minimal harus ada satu Super Admin aktif.").waitFor();
   });
 
-  await t.test("Kerja Sama and Fast Track preserve totals and expose valid filters in SMUP and PMB", async () => {
+  await t.test("admission routes and demo data preserve annual capacity and expose valid filters", async () => {
     const sql = await readFile(new URL("../../db/migrations/smup_add_jalur_kerja_sama.sql", import.meta.url), "utf8");
     const fastTrackSql = await readFile(new URL("../../db/migrations/smup_add_jalur_fast_track.sql", import.meta.url), "utf8");
     await db.exec(`
@@ -372,6 +372,8 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
       await signIn(other, "admin", changedPasswords.admin);
       await expectKpi(other, "Jumlah Pendaftar", 13);
       await expectKpi(other, "Total Daya Tampung", 49);
+      const demoNotice = other.getByText("Data dummy.", { exact: true });
+      assert.equal(await demoNotice.count(), 0);
 
       await db.exec(sql);
       await db.exec(sql);
@@ -426,6 +428,33 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
           if (path === "/") await expectKpi(other, "Total Daya Tampung", 0);
         }
       }
+
+      await db.exec(`
+        INSERT INTO daya_tampung_jalur (prodi_id, jalur_id, tahun, peminat, daya_tampung)
+        VALUES (16, 1, 2025, 3, 17);
+      `);
+      const demoSql = await readFile(new URL("../../db/seed_smup_jalur_demo.sql", import.meta.url), "utf8");
+      await db.exec(demoSql);
+      const { rows: [demo] } = await db.query(
+        "SELECT count(*)::int AS pendaftar FROM pendaftaran WHERE sumber = 'jalur_demo'",
+      );
+      assert.ok(demo.pendaftar > 0);
+
+      await other.goto("/");
+      await demoNotice.waitFor();
+      await expectKpi(other, "Jumlah Pendaftar", 13 + demo.pendaftar);
+      await expectKpi(other, "Total Daya Tampung", 47);
+      await other.goto("/?jenjang=Magister&jalur=Reguler");
+      await expectKpi(other, "Total Daya Tampung", 30);
+      await other.goto("/?jenjang=Magister&jalur=Fast+Track+S1+ke+S2");
+      await expectKpi(other, "Jumlah Pendaftar", 1);
+      await expectKpi(other, "Total Daya Tampung", 6);
+
+      await other.goto("/pmb?jenjang=Magister&jalur=Fast+Track+S1+ke+S2");
+      await demoNotice.waitFor();
+      await expectKpi(other, "Total Pendaftar", 1);
+      const { rows: [bupp] } = await db.query("SELECT jalur_id FROM pendaftaran WHERE no_pendaftaran = 106");
+      assert.equal(bupp.jalur_id, 8);
     } finally {
       await other.context().close();
     }

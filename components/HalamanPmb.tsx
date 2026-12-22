@@ -5,7 +5,7 @@ import { resolveFacultyScope } from "@/lib/dashboard/faculty-scope";
 import { DailyBars, Legend, StackedBarList } from "@/components/dashboard/charts";
 import { DonutPanel } from "@/components/dashboard/DonutPanel";
 import { KET_PMB } from "@/lib/dashboard/keterangan";
-import { DashboardEmpty, KpiCard, PageHeader, Panel, Section } from "@/components/dashboard/ui";
+import { AdmissionDemoNotice, DashboardEmpty, KpiCard, PageHeader, Panel, Section } from "@/components/dashboard/ui";
 import { TableVerifikasiProdi } from "@/components/dashboard/TableVerifikasiProdi";
 import { SERIES, dec, int, parseFilters, pct } from "@/lib/dashboard/format";
 import { getFilterOptions, getPmbData } from "@/lib/dashboard/query";
@@ -54,6 +54,7 @@ export default async function HalamanPmb({
           note={`Snapshot per ${tanggalPanjang(k.tanggalTerakhir)} · bukan live`}
         />
 
+        {options.hasDummyAdmissions && <AdmissionDemoNotice />}
         <FilterBar filters={filters} options={options} facultyLocked={scope !== null} />
         {(!k.tanggalTerakhir) && <DashboardEmpty />}
 

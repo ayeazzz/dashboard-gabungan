@@ -15,6 +15,15 @@ export function DashboardEmpty() {
   );
 }
 
+export function AdmissionDemoNotice() {
+  return (
+    <p role="status" className="rounded-card border border-primary/60 bg-primary-subtle px-4 py-3 text-sm text-ink">
+      <strong>Data dummy.</strong>{" "}
+      Pendaftar tambahan di tujuh varian Kerja Sama serta kuota per jalur Kerja Sama dan Fast Track di SMUP adalah data simulasi.
+    </p>
+  );
+}
+
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2.5 sm:space-y-3 min-w-0">

@@ -133,6 +133,15 @@ jika dijalankan ulang. Di sisi lain, `db:setup`, `db:setup:herreg`, dan
 `db:setup:nilai` membuat ulang tabel akademik. Gunakan ketiganya hanya untuk
 database uji yang memang akan diisi ulang.
 
+## Demo lokal jalur Kerja Sama dan Fast Track
+
+Jalankan `npm run dev:smup-demo` untuk membuka salinan dashboard dengan
+database lokal sementara. Terminal menampilkan alamat dan akun demo.
+Pendaftar dummy dibuat untuk tujuh varian Kerja Sama S1, D4, dan Spesialis.
+Kuota dummy Kerja Sama dan Fast Track tersedia untuk prodi dan tahun 2020–2025
+yang memiliki kuota tahunan positif pada data acuan. Angka kuota di mode demo
+adalah simulasi. Database demo dibuat ulang setiap kali perintah dijalankan.
+
 ## Verifikasi akses secara lokal
 
 ```bash
@@ -186,12 +195,13 @@ Enam filter, semuanya tersimpan di URL sehingga bisa dibagikan:
 
 ## Arti angka
 
-- **KPI & chart SMUP** memakai baris dengan `flag_tahun_teks = 0`, sehingga totalnya
-  40.049 (bukan 43.832).
+- **KPI & chart SMUP** memakai baris dengan `flag_tahun_teks = 0`. Data acuan
+  sebelum tambahan dummy mencatat 40.049 dari 43.832 baris.
 - **Tabel 211 prodi, peringkat, dan matriks historis** memakai seluruh baris — sama
   seperti `Calc_Prodi` di workbook. Karena itu total kolomnya bisa melebihi KPI.
-- **Daya tampung efektif** = jumlah kuota per jalur bila ada, kalau tidak kuota
-  tahunan (`daya_tampung`). Untuk 2025 hasilnya 14.471.
+- **Daya tampung efektif** memakai jumlah rincian jalur umum bila tersedia
+  atau kuota tahunan prodi (`daya_tampung`). Total acuan 2025 adalah 14.471.
+  Rincian khusus Kerja Sama dan Fast Track dipakai saat jalur itu dipilih.
 - **Mode Dedup** hanya membuang baris dengan `dup_keep = 0` (27 baris).
 - **Status verifikasi** dicocokkan dengan awalan `Terverifikasi*`, `Menunggu*`,
   `Ditolak*`. Tiga kategori ini mencakup seluruh baris (termasuk tahun-teks) dan
