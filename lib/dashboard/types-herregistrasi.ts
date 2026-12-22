@@ -1,4 +1,5 @@
 // Types untuk Dashboard Herregistrasi dan KRS
+import type { ProdiRelation } from "./filter-relations";
 
 export type FiltersHerregistrasi = {
   jenjang: string;
@@ -17,6 +18,7 @@ export type FilterOptionsHerregistrasi = {
   fakultasByJenjang?: Record<string, string[]>;
   prodiByJenjang?: Record<string, string[]>;
   prodiByFakultas?: Record<string, string[]>;
+  prodiRelations?: ProdiRelation[];
 };
 
 export type HerregistrasiKpi = {

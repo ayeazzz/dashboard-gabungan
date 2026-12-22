@@ -165,6 +165,15 @@ export async function getFilterOptions(scope: FacultyScope): Promise<FilterOptio
           JOIN fakultas fa ON fa.id = ps.fakultas_id
           GROUP BY fa.id, fa.nama_lengkap
         ) fp
+      ),
+      'prodiRelations', (
+        SELECT coalesce(
+          json_agg(json_build_object('prodi', ps.label, 'jenjang', j.nama, 'fakultas', fa.nama_lengkap) ORDER BY ps.label),
+          '[]'::json
+        )
+        FROM program_studi ps
+        JOIN jenjang j ON j.id = ps.jenjang_id
+        JOIN fakultas fa ON fa.id = ps.fakultas_id
       )
     ) AS options
   `);

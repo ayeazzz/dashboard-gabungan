@@ -1,3 +1,5 @@
+import type { ProdiRelation } from "./filter-relations";
+
 export type Mode = "apa-adanya" | "dedup";
 
 // Nilai kosong = "Semua". Disimpan begitu di URL supaya bersih dan bisa dibagikan.
@@ -20,6 +22,7 @@ export type FilterOptions = {
   fakultasByJenjang?: Record<string, string[]>;
   prodiByJenjang?: Record<string, string[]>;
   prodiByFakultas?: Record<string, string[]>;
+  prodiRelations?: ProdiRelation[];
 };
 
 export type ProdiRow = {

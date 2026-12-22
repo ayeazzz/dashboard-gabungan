@@ -1,4 +1,5 @@
 // Types untuk Dashboard Nilai Mahasiswa (Kelengkapan Data Nilai)
+import type { ProdiRelation } from "./filter-relations";
 
 export type FiltersNilai = {
   jenjang: string;
@@ -17,6 +18,7 @@ export type FilterOptionsNilai = {
   fakultasByJenjang?: Record<string, string[]>;
   prodiByJenjang?: Record<string, string[]>;
   prodiByFakultas?: Record<string, string[]>;
+  prodiRelations?: ProdiRelation[];
 };
 
 export type NilaiKpi = {
