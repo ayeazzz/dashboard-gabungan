@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LoadingPopup } from "./LoadingPopup";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 // Cell styling: text-left/text-right ditentukan secara eksplisit di tiap kolom.
 export const cellTh =
@@ -155,18 +155,10 @@ export function RowCount({ shown }: { shown: number }) {
 export function LoadingShell() {
   return (
     <div
-      className="mx-auto flex min-h-full w-full max-w-[1600px] flex-1 flex-col gap-4 sm:gap-6 bg-surface-alt p-3 sm:p-6 lg:p-8"
+      className="flex min-h-[calc(100vh-88px)] w-full flex-1 items-center justify-center bg-surface-alt/50 p-6 backdrop-blur-[2px]"
       aria-busy
     >
-      <div className="h-9 sm:h-11 w-48 sm:w-72 animate-pulse rounded-lg bg-border" />
-      <div className="h-28 sm:h-32 animate-pulse rounded-card bg-surface" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
-        {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className="h-20 sm:h-24 animate-pulse rounded-card bg-surface" />
-        ))}
-      </div>
-      <div className="h-72 animate-pulse rounded-panel bg-surface" />
-      <LoadingPopup visible message="Memuat data dashboard…" />
+      <LoadingIndicator message="Memuat data dashboard…" />
     </div>
   );
 }

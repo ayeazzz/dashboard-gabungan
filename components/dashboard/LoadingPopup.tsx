@@ -1,3 +1,81 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useState,
+  type ReactNode,
+} from "react";
+import { LoadingIndicator } from "./LoadingIndicator";
+
+type LoadingEntry = {
+  message: string;
+  detail: string;
+};
+
+type LoadingContextValue = {
+  active: LoadingEntry | null;
+  setEntry: (id: string, entry: LoadingEntry | null) => void;
+};
+
+const DashboardLoadingContext = createContext<LoadingContextValue | null>(null);
+
+export function DashboardLoadingProvider({ children }: { children: ReactNode }) {
+  const [entries, setEntries] = useState<Map<string, LoadingEntry>>(() => new Map());
+
+  const setEntry = useCallback((id: string, entry: LoadingEntry | null) => {
+    setEntries((prev) => {
+      const current = prev.get(id);
+      if (entry === null) {
+        if (!current) return prev;
+        const next = new Map(prev);
+        next.delete(id);
+        return next;
+      }
+      if (current && current.message === entry.message && current.detail === entry.detail) {
+        return prev;
+      }
+      const next = new Map(prev);
+      next.set(id, entry);
+      return next;
+    });
+  }, []);
+
+  // Ambil entri terbaru yang aktif (jika ada beberapa sekaligus).
+  let active: LoadingEntry | null = null;
+  for (const entry of entries.values()) active = entry;
+
+  return (
+    <DashboardLoadingContext.Provider value={{ active, setEntry }}>
+      {children}
+    </DashboardLoadingContext.Provider>
+  );
+}
+
+/**
+ * Overlay loading khusus area konten kanan (dashboard), sehingga Navbar dan Sidebar
+ * tetap tajam dan bisa diklik untuk berpindah halaman kapan saja.
+ */
+export function DashboardLoadingOverlay() {
+  const ctx = useContext(DashboardLoadingContext);
+  if (!ctx?.active) return null;
+
+  return (
+    <div className="absolute inset-0 z-20 bg-surface/40 backdrop-blur-[3px] transition-opacity">
+      <div className="sticky top-[73px] sm:top-[88px] flex h-[calc(100vh-73px)] sm:h-[calc(100vh-88px)] items-center justify-center px-4">
+        <LoadingIndicator message={ctx.active.message} detail={ctx.active.detail} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Pemicu loading dari FilterBar atau Sidebar; menampilkan overlay blur hanya pada
+ * area konten kanan melalui DashboardLoadingProvider.
+ */
 export function LoadingPopup({
   visible,
   message = "Memuat data dashboard…",
@@ -7,25 +85,20 @@ export function LoadingPopup({
   message?: string;
   detail?: string;
 }) {
-  if (!visible) return null;
+  const id = useId();
+  const ctx = useContext(DashboardLoadingContext);
 
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/20 px-4 backdrop-blur-[1px]"
-    >
-      <div className="flex flex-col items-center gap-3 rounded-panel border border-primary/60 bg-surface px-7 py-5 text-center shadow-xl">
-        <span
-          aria-hidden="true"
-          className="size-8 animate-spin rounded-full border-[3px] border-primary-light border-t-primary-accent"
-        />
-        <div>
-          <p className="text-sm sm:text-base font-bold text-ink leading-snug">{message}</p>
-          <p className="mt-0.5 text-xs text-ink-muted leading-snug">{detail}</p>
-        </div>
-      </div>
-    </div>
-  );
+  useEffect(() => {
+    if (!ctx) return;
+    if (visible) {
+      ctx.setEntry(id, { message, detail });
+    } else {
+      ctx.setEntry(id, null);
+    }
+    return () => {
+      ctx.setEntry(id, null);
+    };
+  }, [ctx, id, visible, message, detail]);
+
+  return null;
 }
