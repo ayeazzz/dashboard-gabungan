@@ -3,6 +3,10 @@
 import { useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { LoadingPopup } from "@/components/dashboard/LoadingPopup";
+import {
+  getBidirectionalOptions,
+  resolveMasterFilterChange,
+} from "@/lib/dashboard/filter-relations";
 import { SEMUA } from "@/lib/dashboard/format";
 import type { FiltersHerregistrasi, FilterOptionsHerregistrasi } from "@/lib/dashboard/types-herregistrasi";
 
@@ -34,46 +38,37 @@ export default function FilterBarHerregistrasi({
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
 
-  // Opsi dropdown dinamis berdasarkan pilihan Jenjang dan Fakultas
-  const fakultasOptions = filters.jenjang
-    ? (options.fakultasByJenjang?.[filters.jenjang] ?? options.fakultas)
-    : options.fakultas;
-
-  let prodiOptions = options.prodi ?? [];
-  if (filters.jenjang && options.prodiByJenjang?.[filters.jenjang]) {
-    prodiOptions = options.prodiByJenjang[filters.jenjang];
-  }
-  if (filters.fakultas && options.prodiByFakultas?.[filters.fakultas]) {
-    const fakSet = new Set(options.prodiByFakultas[filters.fakultas]);
-    prodiOptions = prodiOptions.filter((p) => fakSet.has(p));
-  }
+  // Opsi dropdown dua arah (exclude-self) + mitigasi opsi lain agar tidak terjebak
+  const bidirectional = getBidirectionalOptions(
+    {
+      jenjang: filters.jenjang,
+      fakultas: filters.fakultas,
+      prodi: filters.prodi,
+    },
+    options,
+  );
 
   const change = (key: keyof FiltersHerregistrasi, value: string) => {
     const next: FiltersHerregistrasi = { ...filters };
     if (key === "tahun") {
       next.tahun = value ? Number(value) : null;
+    } else if (key === "jenjang" || key === "fakultas" || key === "prodi") {
+      const resolved = resolveMasterFilterChange(
+        {
+          jenjang: filters.jenjang,
+          fakultas: filters.fakultas,
+          prodi: filters.prodi,
+        },
+        key,
+        value,
+        options,
+        facultyLocked,
+      );
+      next.jenjang = resolved.jenjang;
+      next.fakultas = resolved.fakultas;
+      next.prodi = resolved.prodi;
     } else {
       next[key] = value;
-    }
-
-    if (key === "jenjang") {
-      if (value) {
-        const validFaks = options.fakultasByJenjang?.[value];
-        if (!facultyLocked && validFaks && next.fakultas && !validFaks.includes(next.fakultas)) {
-          next.fakultas = "";
-        }
-        const validProdis = options.prodiByJenjang?.[value];
-        if (validProdis && next.prodi && !validProdis.includes(next.prodi)) {
-          next.prodi = "";
-        }
-      }
-    } else if (key === "fakultas") {
-      if (value) {
-        const validProdis = options.prodiByFakultas?.[value];
-        if (validProdis && next.prodi && !validProdis.includes(next.prodi)) {
-          next.prodi = "";
-        }
-      }
     }
 
     if (facultyLocked) next.fakultas = "";
@@ -112,9 +107,16 @@ export default function FilterBarHerregistrasi({
             className={selectCls}
           >
             <option value="">{SEMUA}</option>
-            {(options.jenjang ?? []).map((o) => (
+            {bidirectional.jenjang.matching.map((o) => (
               <option key={o} value={o}>{o}</option>
             ))}
+            {bidirectional.jenjang.other.length > 0 && (
+              <optgroup label="Opsi lain (reset filter terkait)">
+                {bidirectional.jenjang.other.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
 
@@ -128,9 +130,16 @@ export default function FilterBarHerregistrasi({
             className={selectCls}
           >
             {!facultyLocked && <option value="">{SEMUA}</option>}
-            {(facultyLocked ? [filters.fakultas] : fakultasOptions).map((o) => (
+            {(facultyLocked ? [filters.fakultas] : bidirectional.fakultas.matching).map((o) => (
               <option key={o} value={o}>{o}</option>
             ))}
+            {!facultyLocked && bidirectional.fakultas.other.length > 0 && (
+              <optgroup label="Opsi lain (reset filter terkait)">
+                {bidirectional.fakultas.other.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
 
@@ -143,9 +152,16 @@ export default function FilterBarHerregistrasi({
             className={selectCls}
           >
             <option value="">{SEMUA}</option>
-            {prodiOptions.map((o) => (
+            {bidirectional.prodi.matching.map((o) => (
               <option key={o} value={o}>{o}</option>
             ))}
+            {bidirectional.prodi.other.length > 0 && (
+              <optgroup label="Opsi lain (reset filter terkait)">
+                {bidirectional.prodi.other.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
 

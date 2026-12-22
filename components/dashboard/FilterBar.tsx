@@ -4,6 +4,11 @@ import { useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { LoadingPopup } from "@/components/dashboard/LoadingPopup";
+import {
+  getBidirectionalOptions,
+  resolveMasterFilterChange,
+  type PartitionedOptions,
+} from "@/lib/dashboard/filter-relations";
 import { SEMUA, toQuery } from "@/lib/dashboard/format";
 import type { FilterOptions, Filters } from "@/lib/dashboard/types";
 
@@ -15,55 +20,40 @@ export function FilterBar({ filters, options, facultyLocked }: { filters: Filter
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
 
-  // Opsi dropdown dinamis berdasarkan pilihan Jenjang dan Fakultas saat ini
-  const jalurOptions = filters.jenjang
-    ? (options.jalurByJenjang?.[filters.jenjang] ?? options.jalur)
-    : options.jalur;
-
-  const fakultasOptions = filters.jenjang
-    ? (options.fakultasByJenjang?.[filters.jenjang] ?? options.fakultas)
-    : options.fakultas;
-
-  let prodiOptions = options.prodi;
-  if (filters.jenjang && options.prodiByJenjang?.[filters.jenjang]) {
-    prodiOptions = options.prodiByJenjang[filters.jenjang];
-  }
-  if (filters.fakultas && options.prodiByFakultas?.[filters.fakultas]) {
-    const fakSet = new Set(options.prodiByFakultas[filters.fakultas]);
-    prodiOptions = prodiOptions.filter((p) => fakSet.has(p));
-  }
+  // Opsi dropdown dua arah (exclude-self) + mitigasi opsi lain agar tidak terjebak
+  const bidirectional = getBidirectionalOptions(
+    {
+      jenjang: filters.jenjang,
+      jalur: filters.jalur,
+      fakultas: filters.fakultas,
+      prodi: filters.prodi,
+    },
+    options,
+  );
 
   const change = (key: keyof Filters, value: string) => {
     const next: Filters = { ...filters };
     if (key === "tahun") {
       next.tahun = value ? Number(value) : null;
+    } else if (key === "jenjang" || key === "jalur" || key === "fakultas" || key === "prodi") {
+      const resolved = resolveMasterFilterChange(
+        {
+          jenjang: filters.jenjang,
+          jalur: filters.jalur,
+          fakultas: filters.fakultas,
+          prodi: filters.prodi,
+        },
+        key,
+        value,
+        options,
+        facultyLocked,
+      );
+      next.jenjang = resolved.jenjang;
+      next.jalur = resolved.jalur ?? "";
+      next.fakultas = resolved.fakultas;
+      next.prodi = resolved.prodi;
     } else {
       next[key] = value as never;
-    }
-
-    // Pembersihan berjenjang (cascading auto-reset) jika nilai induk berubah
-    if (key === "jenjang") {
-      if (value) {
-        const validJalurs = options.jalurByJenjang?.[value];
-        if (validJalurs && next.jalur && !validJalurs.includes(next.jalur)) {
-          next.jalur = "";
-        }
-        const validFaks = options.fakultasByJenjang?.[value];
-        if (!facultyLocked && validFaks && next.fakultas && !validFaks.includes(next.fakultas)) {
-          next.fakultas = "";
-        }
-        const validProdis = options.prodiByJenjang?.[value];
-        if (validProdis && next.prodi && !validProdis.includes(next.prodi)) {
-          next.prodi = "";
-        }
-      }
-    } else if (key === "fakultas") {
-      if (value) {
-        const validProdis = options.prodiByFakultas?.[value];
-        if (validProdis && next.prodi && !validProdis.includes(next.prodi)) {
-          next.prodi = "";
-        }
-      }
     }
 
     if (facultyLocked) next.fakultas = "";
@@ -86,37 +76,54 @@ export function FilterBar({ filters, options, facultyLocked }: { filters: Filter
       filters.tahun,
   );
 
-  const fields = [
-    { key: "jenjang", label: "JENJANG", options: options.jenjang, colSpan: "col-span-1" },
-    { key: "jalur", label: "JALUR MASUK", options: jalurOptions, colSpan: "col-span-1" },
-    { key: "fakultas", label: "FAKULTAS", options: fakultasOptions, colSpan: "col-span-1" },
-    { key: "prodi", label: "PRODI (JENJANG)", options: prodiOptions, colSpan: "col-span-2 md:col-span-1" },
-    { key: "tahun", label: "TAHUN MASUK", options: options.tahun.map(String), colSpan: "col-span-1" },
-  ] as const;
+  const fields: ReadonlyArray<{
+    key: "jenjang" | "jalur" | "fakultas" | "prodi" | "tahun";
+    label: string;
+    partitioned: PartitionedOptions;
+    colSpan: string;
+  }> = [
+    { key: "jenjang", label: "JENJANG", partitioned: bidirectional.jenjang, colSpan: "col-span-1" },
+    { key: "jalur", label: "JALUR MASUK", partitioned: bidirectional.jalur, colSpan: "col-span-1" },
+    { key: "fakultas", label: "FAKULTAS", partitioned: bidirectional.fakultas, colSpan: "col-span-1" },
+    { key: "prodi", label: "PRODI (JENJANG)", partitioned: bidirectional.prodi, colSpan: "col-span-2 md:col-span-1" },
+    { key: "tahun", label: "TAHUN MASUK", partitioned: { matching: options.tahun.map(String), other: [] }, colSpan: "col-span-1" },
+  ];
 
   return (
     <div className="rounded-card bg-surface p-3.5 sm:p-4 shadow-card min-w-0">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
-        {fields.map((f) => (
-          <label key={f.key} className={`block min-w-0 ${f.colSpan}`}>
-            <span className="mb-1 block text-[11px] font-bold text-ink-muted truncate" title={f.label}>
-              {f.label}
-            </span>
-            <select
-              disabled={f.key === "fakultas" && facultyLocked}
-              value={f.key === "tahun" ? (filters.tahun ?? "") : (filters[f.key] || "")}
-              onChange={(e) => change(f.key, e.target.value)}
-              className={selectCls}
-            >
-              {!(f.key === "fakultas" && facultyLocked) && <option value="">{SEMUA}</option>}
-              {(f.key === "fakultas" && facultyLocked ? [filters.fakultas] : f.options).map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
+        {fields.map((f) => {
+          const locked = f.key === "fakultas" && facultyLocked;
+          return (
+            <label key={f.key} className={`block min-w-0 ${f.colSpan}`}>
+              <span className="mb-1 block text-[11px] font-bold text-ink-muted truncate" title={f.label}>
+                {f.label}
+              </span>
+              <select
+                disabled={locked}
+                value={f.key === "tahun" ? (filters.tahun ?? "") : (filters[f.key] || "")}
+                onChange={(e) => change(f.key, e.target.value)}
+                className={selectCls}
+              >
+                {!locked && <option value="">{SEMUA}</option>}
+                {(locked ? [filters.fakultas] : f.partitioned.matching).map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+                {!locked && f.partitioned.other.length > 0 && (
+                  <optgroup label="Opsi lain (reset filter terkait)">
+                    {f.partitioned.other.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </label>
+          );
+        })}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs text-ink-muted">
