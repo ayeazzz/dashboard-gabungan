@@ -54,7 +54,7 @@ export default async function HalamanPmb({
           note={`Snapshot per ${tanggalPanjang(k.tanggalTerakhir)} · bukan live`}
         />
 
-        {options.hasDummyAdmissions && <AdmissionDemoNotice />}
+        {process.env.SMUP_LOCAL_DEMO === "1" && <AdmissionDemoNotice />}
         <FilterBar filters={filters} options={options} facultyLocked={scope !== null} />
         {(!k.tanggalTerakhir) && <DashboardEmpty />}
 

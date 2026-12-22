@@ -121,10 +121,8 @@ dt_eff AS (
 
 export async function getFilterOptions(scope: FacultyScope): Promise<FilterOptions> {
   const query = dashboardQuery(pool, "pendaftaran", scope);
-  // Penanda simulasi berlaku untuk seluruh dashboard, termasuk akun fakultas.
   const { rows } = await query(`
     SELECT json_build_object(
-      'hasDummyAdmissions', EXISTS (SELECT 1 FROM public.pendaftaran WHERE sumber = 'jalur_demo'),
       'jenjang',  (SELECT coalesce(json_agg(nama ORDER BY id), '[]'::json) FROM jenjang),
       'jalur',    (SELECT coalesce(json_agg(nama ORDER BY id), '[]'::json) FROM jalur_masuk),
       'fakultas', (SELECT coalesce(json_agg(nama_lengkap ORDER BY id), '[]'::json) FROM fakultas),

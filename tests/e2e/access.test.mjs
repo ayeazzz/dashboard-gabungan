@@ -441,9 +441,9 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
       assert.ok(demo.pendaftar > 0);
 
       await other.goto("/");
-      await demoNotice.waitFor();
       await expectKpi(other, "Jumlah Pendaftar", 13 + demo.pendaftar);
       await expectKpi(other, "Total Daya Tampung", 47);
+      assert.equal(await demoNotice.count(), 0);
       await other.goto("/?jenjang=Magister&jalur=Reguler");
       await expectKpi(other, "Total Daya Tampung", 30);
       await other.goto("/?jenjang=Magister&jalur=Fast+Track+S1+ke+S2");
@@ -451,8 +451,8 @@ test("release checks for dashboard access on local PostgreSQL", { timeout: 240_0
       await expectKpi(other, "Total Daya Tampung", 6);
 
       await other.goto("/pmb?jenjang=Magister&jalur=Fast+Track+S1+ke+S2");
-      await demoNotice.waitFor();
       await expectKpi(other, "Total Pendaftar", 1);
+      assert.equal(await demoNotice.count(), 0);
       const { rows: [bupp] } = await db.query("SELECT jalur_id FROM pendaftaran WHERE no_pendaftaran = 106");
       assert.equal(bupp.jalur_id, 8);
     } finally {

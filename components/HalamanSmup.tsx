@@ -48,7 +48,7 @@ export default async function HalamanSmup({
           note={`Snapshot data · tahun acuan ${k.tahunAcuan ?? "-"}`}
         />
 
-        {options.hasDummyAdmissions && <AdmissionDemoNotice />}
+        {process.env.SMUP_LOCAL_DEMO === "1" && <AdmissionDemoNotice />}
         <FilterBar filters={filters} options={options} facultyLocked={scope !== null} />
         {(k.pendaftar === 0) && <DashboardEmpty />}
 

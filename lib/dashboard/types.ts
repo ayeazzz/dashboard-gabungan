@@ -20,7 +20,6 @@ export type FilterOptions = {
   fakultasByJenjang?: Record<string, string[]>;
   prodiByJenjang?: Record<string, string[]>;
   prodiByFakultas?: Record<string, string[]>;
-  hasDummyAdmissions?: boolean;
 };
 
 export type ProdiRow = {

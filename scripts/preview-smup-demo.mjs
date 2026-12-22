@@ -56,6 +56,7 @@ try {
       DATABASE_URL_SMUP: url,
       DATABASE_URL_HERREG: url,
       DATABASE_URL_NILAI: url,
+      SMUP_LOCAL_DEMO: "1",
     },
     stdio: "inherit",
   });

@@ -53,6 +53,7 @@ export async function startLocalAccessTest(t) {
     ...process.env,
     NODE_ENV: "production",
     NEXT_TELEMETRY_DISABLED: "1",
+    SMUP_LOCAL_DEMO: "0",
     DATABASE_URL: databaseUrl,
     DATABASE_URL_AUTH: databaseUrl,
     DATABASE_URL_SMUP: databaseUrl,
