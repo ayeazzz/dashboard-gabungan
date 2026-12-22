@@ -64,7 +64,7 @@ export function DashboardLoadingOverlay() {
   if (!active) return null;
 
   return (
-    <div className="absolute inset-0 z-20 overflow-hidden bg-surface">
+    <div className="absolute inset-0 z-20 bg-surface">
       <DashboardLoadingView message={active.message} detail={active.detail} />
     </div>
   );

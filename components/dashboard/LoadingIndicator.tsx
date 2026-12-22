@@ -36,11 +36,11 @@ export function DashboardLoadingView({
   detail?: string;
 }) {
   return (
-    <div className="relative min-h-[calc(100vh-73px)] sm:min-h-[calc(100vh-88px)] w-full bg-surface">
+    <div className="relative h-full min-h-[calc(100vh-73px)] sm:min-h-[calc(100vh-88px)] w-full bg-surface">
       {/* Preview section dashboard bernuansa putih bersih */}
       <div
         aria-hidden="true"
-        className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 sm:gap-6 p-3 sm:p-6 lg:p-8 opacity-75"
+        className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 sm:gap-6 overflow-hidden p-3 sm:p-6 lg:p-8 opacity-75"
       >
         {/* Preview Header */}
         <div className="flex items-center justify-between gap-4">
