@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LoadingIndicator } from "./LoadingIndicator";
+import { DashboardLoadingView } from "./LoadingIndicator";
 
 // Cell styling: text-left/text-right ditentukan secara eksplisit di tiap kolom.
 export const cellTh =
@@ -153,12 +153,5 @@ export function RowCount({ shown }: { shown: number }) {
 
 // Fallback selama query berjalan
 export function LoadingShell() {
-  return (
-    <div
-      className="flex min-h-[calc(100vh-88px)] w-full flex-1 items-center justify-center bg-surface-alt/50 p-6 backdrop-blur-[2px]"
-      aria-busy
-    >
-      <LoadingIndicator message="Memuat data dashboard…" />
-    </div>
-  );
+  return <DashboardLoadingView message="Memuat data dashboard…" />;
 }

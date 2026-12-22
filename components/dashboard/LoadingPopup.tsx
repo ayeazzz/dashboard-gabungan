@@ -9,24 +9,22 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { LoadingIndicator } from "./LoadingIndicator";
+import { DashboardLoadingView } from "./LoadingIndicator";
 
 type LoadingEntry = {
   message: string;
   detail: string;
 };
 
-type LoadingContextValue = {
-  active: LoadingEntry | null;
-  setEntry: (id: string, entry: LoadingEntry | null) => void;
-};
+type SetEntryFn = (id: string, entry: LoadingEntry | null) => void;
 
-const DashboardLoadingContext = createContext<LoadingContextValue | null>(null);
+const ActiveLoadingContext = createContext<LoadingEntry | null>(null);
+const SetLoadingContext = createContext<SetEntryFn | null>(null);
 
 export function DashboardLoadingProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<Map<string, LoadingEntry>>(() => new Map());
 
-  const setEntry = useCallback((id: string, entry: LoadingEntry | null) => {
+  const setEntry = useCallback<SetEntryFn>((id, entry) => {
     setEntries((prev) => {
       const current = prev.get(id);
       if (entry === null) {
@@ -49,9 +47,11 @@ export function DashboardLoadingProvider({ children }: { children: ReactNode }) 
   for (const entry of entries.values()) active = entry;
 
   return (
-    <DashboardLoadingContext.Provider value={{ active, setEntry }}>
-      {children}
-    </DashboardLoadingContext.Provider>
+    <SetLoadingContext.Provider value={setEntry}>
+      <ActiveLoadingContext.Provider value={active}>
+        {children}
+      </ActiveLoadingContext.Provider>
+    </SetLoadingContext.Provider>
   );
 }
 
@@ -60,14 +60,12 @@ export function DashboardLoadingProvider({ children }: { children: ReactNode }) 
  * tetap tajam dan bisa diklik untuk berpindah halaman kapan saja.
  */
 export function DashboardLoadingOverlay() {
-  const ctx = useContext(DashboardLoadingContext);
-  if (!ctx?.active) return null;
+  const active = useContext(ActiveLoadingContext);
+  if (!active) return null;
 
   return (
-    <div className="absolute inset-0 z-20 bg-surface/40 backdrop-blur-[3px] transition-opacity">
-      <div className="sticky top-[73px] sm:top-[88px] flex h-[calc(100vh-73px)] sm:h-[calc(100vh-88px)] items-center justify-center px-4">
-        <LoadingIndicator message={ctx.active.message} detail={ctx.active.detail} />
-      </div>
+    <div className="absolute inset-0 z-20 overflow-hidden bg-surface">
+      <DashboardLoadingView message={active.message} detail={active.detail} />
     </div>
   );
 }
@@ -86,19 +84,19 @@ export function LoadingPopup({
   detail?: string;
 }) {
   const id = useId();
-  const ctx = useContext(DashboardLoadingContext);
+  const setEntry = useContext(SetLoadingContext);
 
   useEffect(() => {
-    if (!ctx) return;
+    if (!setEntry) return;
     if (visible) {
-      ctx.setEntry(id, { message, detail });
+      setEntry(id, { message, detail });
     } else {
-      ctx.setEntry(id, null);
+      setEntry(id, null);
     }
     return () => {
-      ctx.setEntry(id, null);
+      setEntry(id, null);
     };
-  }, [ctx, id, visible, message, detail]);
+  }, [setEntry, id, visible, message, detail]);
 
   return null;
 }
